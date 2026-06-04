@@ -37,6 +37,16 @@
       <tbody id="agentRows"></tbody>
     </table>
   </div>
+
+  <div class="card">
+    <h2>Alice / Bob 调用演示</h2>
+    <p id="currentUserText" class="mono"></p>
+    <div class="row">
+      <button type="button" data-demo-agent="agent-a">调用 agent-a</button>
+      <button type="button" data-demo-agent="agent-b">调用 agent-b</button>
+    </div>
+    <div id="demoResult" class="status" style="display:none;"></div>
+  </div>
 </div>
 
 <script src="common.js"></script>
@@ -48,10 +58,38 @@
 
   const statusEl = App.byId("status");
   const rowsEl = App.byId("agentRows");
+  const demoResultEl = App.byId("demoResult");
+  const currentUser = App.getLastLoginInfo();
 
   function resultHtml(decision, text) {
     const cls = decision === "allow" ? "allow" : "deny";
     return '<span class="pill ' + cls + '">' + decision + '</span><div style="margin-top:6px;">' + text + "</div>";
+  }
+
+  function formatInvokeError(err) {
+    const payload = err.payload || {};
+    const reason = payload.data && payload.data.reason ? payload.data.reason : "";
+    const status = err.status ? "HTTP " + err.status : "";
+    const msg = payload.message || err.message;
+    const parts = [];
+    if (status) {
+      parts.push(status);
+    }
+    if (msg) {
+      parts.push(msg);
+    }
+    if (reason) {
+      parts.push("reason: " + reason);
+    }
+    return parts.join(" | ") || "调用失败";
+  }
+
+  async function invokeAgent(agentId) {
+    const resp = await App.apiFetch("/api/agents/" + encodeURIComponent(agentId) + "/invoke", {
+      method: "POST"
+    });
+    const data = resp.data || {};
+    return data.message || resp.message || "invoke success";
   }
 
   function renderAgents(list) {
@@ -74,17 +112,10 @@
         btn.disabled = true;
         resultCell.textContent = "调用中...";
         try {
-          const resp = await App.apiFetch("/api/agents/" + encodeURIComponent(agentId) + "/invoke", {
-            method: "POST"
-          });
-          const data = resp.data || {};
-          const msg = data.message || resp.message || "invoke success";
+          const msg = await invokeAgent(agentId);
           resultCell.innerHTML = resultHtml("allow", msg);
         } catch (err) {
-          const payload = err.payload || {};
-          const reason = payload.data && payload.data.reason ? payload.data.reason : "";
-          const msg = payload.message || err.message;
-          resultCell.innerHTML = resultHtml("deny", reason ? (msg + " | reason: " + reason) : msg);
+          resultCell.innerHTML = resultHtml("deny", formatInvokeError(err));
         } finally {
           btn.disabled = false;
         }
@@ -104,6 +135,31 @@
     } catch (err) {
       App.showStatus(statusEl, err.message, true);
     }
+  });
+
+  if (currentUser && currentUser.username) {
+    App.byId("currentUserText").textContent =
+      "当前登录：" + currentUser.username + " | tenantId=" + (currentUser.tenantId ?? "-");
+  }
+
+  document.querySelectorAll("button[data-demo-agent]").forEach(function (btn) {
+    btn.addEventListener("click", async function () {
+      const agentId = btn.getAttribute("data-demo-agent");
+      btn.disabled = true;
+      demoResultEl.style.display = "block";
+      demoResultEl.className = "status";
+      demoResultEl.innerHTML = "正在调用 " + agentId + "...";
+      try {
+        const msg = await invokeAgent(agentId);
+        demoResultEl.className = "status ok";
+        demoResultEl.innerHTML = resultHtml("allow", agentId + " 调用成功 | " + msg);
+      } catch (err) {
+        demoResultEl.className = "status err";
+        demoResultEl.innerHTML = resultHtml("deny", agentId + " 调用失败 | " + formatInvokeError(err));
+      } finally {
+        btn.disabled = false;
+      }
+    });
   });
 
   (async function init() {

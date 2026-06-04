@@ -2,11 +2,13 @@ package com.example.aiagentrbac;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.aiagentrbac.repository.AccessLogRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Set;
@@ -28,6 +30,9 @@ class AuditLogsIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private AccessLogRepository accessLogRepository;
 
     @Test
     void shouldEnforceAuditReadAndTenantIsolation() throws Exception {
@@ -75,6 +80,34 @@ class AuditLogsIntegrationTest {
                         .header("Authorization", bearer(alice.token())))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.data.reason").value("permission_denied"));
+    }
+
+    @Test
+    void shouldAllowPlatformAdminToClearAuditLogs() throws Exception {
+        LoginInfo admin = login("admin", "password123");
+        LoginInfo tenantAdmin = login("tenantAAdmin", "password123");
+        LoginInfo alice = login("alice", "password123");
+
+        mockMvc.perform(post("/api/agents/agent-a/invoke")
+                        .header("Authorization", bearer(alice.token()))
+                        .contentType(APPLICATION_JSON))
+                .andExpect(status().isOk());
+
+        assertThat(accessLogRepository.count()).isGreaterThan(0);
+
+        mockMvc.perform(delete("/api/audit/logs")
+                        .header("Authorization", bearer(tenantAdmin.token())))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.data.reason").value("platform_admin_required"));
+
+        MvcResult result = mockMvc.perform(delete("/api/audit/logs")
+                        .header("Authorization", bearer(admin.token())))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode root = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertThat(root.path("data").asLong()).isGreaterThan(0);
+        assertThat(accessLogRepository.count()).isZero();
     }
 
     private Set<Long> extractTenantIds(JsonNode dataNode) {

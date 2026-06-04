@@ -33,6 +33,9 @@
         <button data-mode="rbac_only">切换到 rbac_only</button>
         <button data-mode="full">切换到 full</button>
       </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="clearExperimentLogsBtn" class="danger" type="button">清除实验记录</button>
+      </div>
     </div>
     <div id="status" class="status" style="display:none;"></div>
   </div>
@@ -72,6 +75,17 @@
     App.showStatus(statusEl, "已切换鉴权模式: " + mode, false);
   }
 
+  async function clearExperimentLogs() {
+    const confirmed = window.confirm("确定清除全部实验记录吗？该操作不可恢复。");
+    if (!confirmed) {
+      return;
+    }
+
+    const resp = await App.apiFetch("/api/audit/logs", { method: "DELETE" });
+    const deletedCount = resp.data || 0;
+    App.showStatus(statusEl, "已清除实验记录，共删除 " + deletedCount + " 条。", false);
+  }
+
   document.querySelectorAll("button[data-mode]").forEach(function (btn) {
     btn.addEventListener("click", async function () {
       const mode = btn.getAttribute("data-mode");
@@ -84,6 +98,18 @@
         btn.disabled = false;
       }
     });
+  });
+
+  App.byId("clearExperimentLogsBtn").addEventListener("click", async function () {
+    const btn = this;
+    try {
+      btn.disabled = true;
+      await clearExperimentLogs();
+    } catch (err) {
+      App.showStatus(statusEl, err.message, true);
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   (async function init() {

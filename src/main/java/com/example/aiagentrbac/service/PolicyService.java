@@ -183,6 +183,10 @@ public class PolicyService {
 
         String action = CHECK_PERMISSION_ACTION_PREFIX + permissionCode;
         LocalDateTime windowStart = LocalDateTime.now().minusSeconds(windowSeconds);
+        LocalDateTime policyCreatedAt = policy.getCreatedAt();
+        if (policyCreatedAt != null && policyCreatedAt.isAfter(windowStart)) {
+            windowStart = policyCreatedAt;
+        }
 
         String scope;
         long currentRequests;

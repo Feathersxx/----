@@ -72,6 +72,7 @@ public class DataInitializer implements ApplicationRunner {
         permissions.put("policy:manage", getOrCreatePermission("policy:manage", "管理策略"));
         permissions.put("audit:read", getOrCreatePermission("audit:read", "查看审计日志"));
         permissions.put("user:manage", getOrCreatePermission("user:manage", "管理用户"));
+        permissions.put("authz:mode:manage", getOrCreatePermission("authz:mode:manage", "切换鉴权模式"));
 
         Role platformAdminRole = getOrCreateRole("platform_admin", "平台管理员");
         Role tenantAdminRole = getOrCreateRole("tenant_admin", "租户管理员");

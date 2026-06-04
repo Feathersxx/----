@@ -12,6 +12,7 @@
 - 三种鉴权模式：`auth_only`、`rbac_only`、`full`
 - 策略约束：`request_rate` 限流、`time_window` 时间窗口
 - 审计日志：记录 allow / deny、reason、authzMode、资源和客户端信息
+- 实验记录清理：平台管理员可在首页一键清除审计实验记录
 - 静态演示页面：登录、Agent 调用、策略管理、审计查询
 - 自动化实验脚本：批量切换模式、执行用例并导出 CSV/Markdown 结果
 
@@ -129,14 +130,21 @@ mvn spring-boot:run -Dspring-boot.run.arguments="--server.port=8081"
 password123
 ```
 
-| 用户名 | 租户 | 角色 | 用途 |
-|---|---|---|---|
-| `admin` | 平台级 | `platform_admin` | 切换鉴权模式、管理策略、查看全局审计 |
-| `alice` | `tenant-a` | `caller_user` | 调用 tenant-a Agent |
-| `bob` | `tenant-b` | `caller_user` | 调用 tenant-b Agent |
-| `tenantAAdmin` | `tenant-a` | `tenant_admin` | 管理 tenant-a 策略 |
-| `auditorA` | `tenant-a` | `auditor` | 查看 tenant-a 审计日志 |
-| `guestA` | `tenant-a` | 无调用权限 | 演示无权限拒绝 |
+系统把“可访问范围”和“具体能力”分开：
+
+- `platformAdmin=true` 表示平台级范围，可跨租户访问目标资源。
+- 普通租户用户只能访问自己租户内的资源。
+- 角色决定具体权限；平台级账号也必须拥有对应角色权限才会通过 RBAC。
+- 鉴权模式切换是平台级管理操作，固定要求平台级范围和 `authz:mode:manage` 权限，不受 `auth_only` 演示模式放宽。
+
+| 用户名 | 范围 | 角色 | 已绑定权限 | 能力边界 |
+|---|---|---|---|---|
+| `admin` | 平台级，跨所有租户 | `platform_admin` | `agent:invoke`、`agent:manage`、`policy:manage`、`audit:read`、`user:manage`、`authz:mode:manage` | 管理鉴权模式、跨租户管理策略、查看全局审计、调用所有租户 Agent |
+| `alice` | `tenant-a` | `caller_user` | `agent:invoke` | 只能调用 `tenant-a` 的 Agent，例如 `agent-a` |
+| `bob` | `tenant-b` | `caller_user` | `agent:invoke` | 只能调用 `tenant-b` 的 Agent，例如 `agent-b`；用于和 `alice` 对照演示租户隔离 |
+| `tenantAAdmin` | `tenant-a` | `tenant_admin` | `user:manage`、`agent:manage`、`policy:manage`、`audit:read` | 管理和查看 `tenant-a` 范围内的策略与审计，不能跨到 `tenant-b` |
+| `auditorA` | `tenant-a` | `auditor` | `audit:read` | 只能查看 `tenant-a` 的审计日志 |
+| `guestA` | `tenant-a` | 无角色 | 无 | 可登录但无业务权限，用于演示 `permission_denied` |
 
 ## 鉴权模式
 
@@ -145,10 +153,12 @@ password123
 | 模式 | 行为 | 演示意义 |
 |---|---|---|
 | `auth_only` | 只检查是否登录 | 对照组，可展示“只有认证没有授权”的风险 |
-| `rbac_only` | 登录 + 租户隔离 + RBAC | 基础安全模式 |
+| `rbac_only` | 登录 + 访问范围检查 + 角色权限检查 | 基础安全模式 |
 | `full` | `rbac_only` + 策略约束 | 完整模式，可触发限流和时间窗口策略 |
 
-平台管理员可在首页切换模式，也可通过接口切换：
+平台管理员可在首页切换模式，也可使用“清除实验记录”按钮清空审计实验记录。
+
+鉴权模式也可通过接口切换：
 
 ```bash
 curl -X PUT http://localhost:8080/api/authz/mode \
@@ -244,6 +254,7 @@ curl -X POST http://localhost:8080/api/auth/login \
 | 启用/停用策略 | `PATCH` | `/api/policies/{id}/enabled` |
 | 删除策略 | `DELETE` | `/api/policies/{id}` |
 | 审计日志 | `GET` | `/api/audit/logs` |
+| 清除实验记录 | `DELETE` | `/api/audit/logs` |
 
 ## 测试
 
@@ -258,6 +269,7 @@ mvn clean test
 - 鉴权模式切换与跨租户调用效果
 - `full` 模式下 `request_rate` 策略拦截
 - 审计日志读取权限和租户隔离
+- 平台管理员清除实验记录权限控制
 
 ## 打包
 

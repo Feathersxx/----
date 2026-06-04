@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -63,6 +64,23 @@ public class AuditController {
                 limit
         );
         return ApiResponse.success("Audit logs fetched", data);
+    }
+
+    @DeleteMapping("/logs")
+    public ApiResponse<Long> clearLogs(
+            @AuthenticationPrincipal UserPrincipal principal,
+            HttpServletRequest request
+    ) {
+        CurrentUser currentUser = CurrentUser.fromPrincipal(principal);
+        authorizationService.assertPlatformPermission(
+                currentUser,
+                AUDIT_READ_PERMISSION,
+                request.getRequestURI(),
+                extractClientIp(request)
+        );
+
+        long deletedCount = auditLogService.clearAllLogs();
+        return ApiResponse.success("Audit logs cleared", deletedCount);
     }
 
     private Long requireTenantId(CurrentUser currentUser) {

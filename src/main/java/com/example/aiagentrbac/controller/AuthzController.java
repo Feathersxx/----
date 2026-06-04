@@ -5,7 +5,6 @@ import com.example.aiagentrbac.dto.AuthzModeResponse;
 import com.example.aiagentrbac.dto.AuthzModeUpdateRequest;
 import com.example.aiagentrbac.dto.AuthzResult;
 import com.example.aiagentrbac.dto.CurrentUser;
-import com.example.aiagentrbac.exception.AccessDeniedException;
 import com.example.aiagentrbac.security.UserPrincipal;
 import com.example.aiagentrbac.service.AuthorizationService;
 import com.example.aiagentrbac.service.AuthzModeService;
@@ -23,6 +22,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/authz")
 public class AuthzController {
+
+    private static final String AUTHZ_MODE_MANAGE_PERMISSION = "authz:mode:manage";
 
     private final AuthorizationService authorizationService;
     private final AuthzModeService authzModeService;
@@ -62,11 +63,16 @@ public class AuthzController {
     @PutMapping("/mode")
     public ApiResponse<AuthzModeResponse> updateMode(
             @AuthenticationPrincipal UserPrincipal principal,
-            @RequestBody(required = false) AuthzModeUpdateRequest request
+            @RequestBody(required = false) AuthzModeUpdateRequest request,
+            HttpServletRequest httpRequest
     ) {
-        if (principal == null || !principal.isPlatformAdmin()) {
-            throw new AccessDeniedException("Only platform admin can update authz mode", "platform_admin_required");
-        }
+        CurrentUser currentUser = principal == null ? null : CurrentUser.fromPrincipal(principal);
+        authorizationService.assertPlatformPermission(
+                currentUser,
+                AUTHZ_MODE_MANAGE_PERMISSION,
+                httpRequest.getRequestURI(),
+                extractClientIp(httpRequest)
+        );
 
         if (request == null || request.getMode() == null || request.getMode().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "mode is required");

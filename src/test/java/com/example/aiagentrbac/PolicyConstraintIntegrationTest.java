@@ -1,6 +1,7 @@
 package com.example.aiagentrbac;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -53,12 +54,17 @@ class PolicyConstraintIntegrationTest {
                 }
                 """.formatted(alice.tenantId());
 
-        mockMvc.perform(post("/api/policies")
+        MvcResult createPolicyResult = mockMvc.perform(post("/api/policies")
                         .header("Authorization", bearer(adminToken))
                         .contentType(APPLICATION_JSON)
                         .content(createPolicyBody))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.constraintType").value("request_rate"));
+                .andExpect(jsonPath("$.data.constraintType").value("request_rate"))
+                .andReturn();
+        long policyId = objectMapper.readTree(createPolicyResult.getResponse().getContentAsString())
+                .path("data")
+                .path("id")
+                .asLong();
 
         for (int i = 0; i < 3; i++) {
             mockMvc.perform(post("/api/agents/agent-a/invoke")
@@ -83,6 +89,22 @@ class PolicyConstraintIntegrationTest {
                 || !deniedPolicyLog.get().getDetail().contains("request_rate")) {
             throw new AssertionError("Expected denied policy log with detail");
         }
+
+        mockMvc.perform(delete("/api/policies/" + policyId)
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/policies")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType(APPLICATION_JSON)
+                        .content(createPolicyBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.constraintType").value("request_rate"));
+
+        mockMvc.perform(post("/api/agents/agent-a/invoke")
+                        .header("Authorization", bearer(alice.token()))
+                        .contentType(APPLICATION_JSON))
+                .andExpect(status().isOk());
 
         mockMvc.perform(put("/api/authz/mode")
                         .header("Authorization", bearer(adminToken))

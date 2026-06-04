@@ -45,6 +45,13 @@ public class AuditLogService {
                 .toList();
     }
 
+    @Transactional
+    public long clearAllLogs() {
+        long deletedCount = accessLogRepository.count();
+        accessLogRepository.deleteAllInBatch();
+        return deletedCount;
+    }
+
     private Specification<AccessLog> buildSpec(
             Long tenantId,
             String decision,

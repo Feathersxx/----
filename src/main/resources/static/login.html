@@ -11,7 +11,6 @@
   <div class="card" style="max-width: 460px; margin: 48px auto;">
     <h1>课程实验原型登录</h1>
     <p>本页面用于课程实验演示。Agent 调用为模拟调用。</p>
-    <p>默认账号：admin / alice / tenantAAdmin / auditorA，默认密码：password123。</p>
     <form id="loginForm" class="grid">
       <div>
         <label for="username">username</label>
@@ -24,6 +23,59 @@
       <button id="loginBtn" type="submit">登录</button>
     </form>
     <div id="status" class="status" style="display:none;"></div>
+  </div>
+
+  <div class="card">
+    <h2>默认演示账号</h2>
+    <p>所有账号默认密码均为 <code>password123</code>。</p>
+    <table>
+      <thead>
+      <tr>
+        <th>用户名</th>
+        <th>密码</th>
+        <th>范围</th>
+        <th>作用</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+        <td><code>admin</code></td>
+        <td><code>password123</code></td>
+        <td>平台级</td>
+        <td>切换鉴权模式、跨租户管理策略、查看全局审计、调用所有租户 Agent。</td>
+      </tr>
+      <tr>
+        <td><code>alice</code></td>
+        <td><code>password123</code></td>
+        <td><code>tenant-a</code></td>
+        <td>普通调用者，只能调用 <code>tenant-a</code> 的 Agent，用于演示跨租户访问被拒绝。</td>
+      </tr>
+      <tr>
+        <td><code>bob</code></td>
+        <td><code>password123</code></td>
+        <td><code>tenant-b</code></td>
+        <td>普通调用者，只能调用 <code>tenant-b</code> 的 Agent，用于和 <code>alice</code> 对照演示租户隔离。</td>
+      </tr>
+      <tr>
+        <td><code>tenantAAdmin</code></td>
+        <td><code>password123</code></td>
+        <td><code>tenant-a</code></td>
+        <td>租户 A 管理员，可管理和查看 <code>tenant-a</code> 范围内的策略与审计。</td>
+      </tr>
+      <tr>
+        <td><code>auditorA</code></td>
+        <td><code>password123</code></td>
+        <td><code>tenant-a</code></td>
+        <td>租户 A 审计员，只能查看 <code>tenant-a</code> 的审计日志。</td>
+      </tr>
+      <tr>
+        <td><code>guestA</code></td>
+        <td><code>password123</code></td>
+        <td><code>tenant-a</code></td>
+        <td>可登录但没有业务权限，用于演示 <code>permission_denied</code>。</td>
+      </tr>
+      </tbody>
+    </table>
   </div>
 </div>
 

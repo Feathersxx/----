@@ -20,6 +20,61 @@
   </div>
 
   <div class="card">
+    <h2>full 模式策略参数说明</h2>
+    <p>策略只在 <code>full</code> 模式下参与授权判断；<code>rbac_only</code> 模式只检查访问范围和角色权限。</p>
+    <table>
+      <thead>
+      <tr>
+        <th>策略类型</th>
+        <th>参数</th>
+        <th>填写示例</th>
+        <th>参数作用</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+        <td rowspan="3"><span class="pill">通用</span></td>
+        <td><code>tenantId</code></td>
+        <td><code>1</code></td>
+        <td>策略所属租户。平台管理员创建策略时必须填写；全新启动后通常 <code>tenant-a</code> 为 1，<code>tenant-b</code> 为 2。</td>
+      </tr>
+      <tr>
+        <td><code>permissionCode</code></td>
+        <td><code>agent:invoke</code></td>
+        <td>策略约束的权限点。填写 <code>agent:invoke</code> 表示该策略作用于 Agent 调用操作。</td>
+      </tr>
+      <tr>
+        <td><code>enabled</code></td>
+        <td><code>true</code></td>
+        <td>是否启用策略。<code>true</code> 表示立即生效，<code>false</code> 表示保存但不参与判断。</td>
+      </tr>
+      <tr>
+        <td rowspan="2"><span class="pill">time_window</span></td>
+        <td><code>start</code></td>
+        <td><code>09:00</code></td>
+        <td>允许访问的开始时间，格式为 <code>HH:mm</code>。</td>
+      </tr>
+      <tr>
+        <td><code>end</code></td>
+        <td><code>18:00</code></td>
+        <td>允许访问的结束时间，格式为 <code>HH:mm</code>。当前时间不在 <code>start</code> 到 <code>end</code> 之间时拒绝访问，reason 为 <code>time_window_denied</code>。</td>
+      </tr>
+      <tr>
+        <td rowspan="2"><span class="pill">request_rate</span></td>
+        <td><code>windowSeconds</code></td>
+        <td><code>60</code></td>
+        <td>统计时间窗口长度，单位为秒。示例表示统计最近 60 秒内的调用次数。</td>
+      </tr>
+      <tr>
+        <td><code>maxRequests</code></td>
+        <td><code>3</code></td>
+        <td>时间窗口内允许的最大请求次数。示例表示 60 秒内最多允许 3 次，第 4 次会被拒绝，reason 为 <code>rate_limited</code>。</td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
     <h2>新增 time_window 策略</h2>
     <form id="timeWindowForm" class="grid grid-2">
       <div>

@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthorizationService {
 
     private static final String ACTION_CHECK_PERMISSION = "check_permission";
+    private static final long PLATFORM_LEVEL_TENANT_ID = 0L;
 
     private final UserRoleRepository userRoleRepository;
     private final RolePermissionRepository rolePermissionRepository;
@@ -73,6 +74,21 @@ public class AuthorizationService {
         }
     }
 
+    @Transactional
+    public void assertPlatformPermission(
+            CurrentUser currentUser,
+            String permissionCode,
+            String resource,
+            String clientIp
+    ) {
+        AuthzMode mode = authzModeService.getCurrentMode();
+        AuthzResult result = checkPlatformRbac(currentUser, permissionCode);
+        writeAccessLog(currentUser, PLATFORM_LEVEL_TENANT_ID, permissionCode, resource, clientIp, result, mode);
+        if (!result.isAllowed()) {
+            throw new AccessDeniedException("Access denied", result.getReason());
+        }
+    }
+
     private AuthzResult checkAuthOnly(CurrentUser currentUser, Long targetTenantId, String permissionCode) {
         if (currentUser == null || currentUser.getUserId() == null) {
             return AuthzResult.deny(permissionCode, targetTenantId, "unauthenticated");
@@ -99,15 +115,31 @@ public class AuthorizationService {
             return AuthzResult.deny(permissionCode, targetTenantId, "unauthenticated");
         }
 
-        if (currentUser.isPlatformAdmin()) {
-            return AuthzResult.allow(permissionCode, targetTenantId, "platform_admin");
-        }
-
-        if (!Objects.equals(currentUser.getTenantId(), targetTenantId)) {
+        if (!currentUser.isPlatformAdmin() && !Objects.equals(currentUser.getTenantId(), targetTenantId)) {
             return AuthzResult.deny(permissionCode, targetTenantId, "tenant_denied");
         }
 
-        List<UserRole> userRoles = userRoleRepository.findAllByUserIdWithRole(currentUser.getUserId());
+        if (hasPermission(currentUser.getUserId(), permissionCode)) {
+            return AuthzResult.allow(permissionCode, targetTenantId, "permission_granted");
+        }
+        return AuthzResult.deny(permissionCode, targetTenantId, "permission_denied");
+    }
+
+    private AuthzResult checkPlatformRbac(CurrentUser currentUser, String permissionCode) {
+        if (currentUser == null || currentUser.getUserId() == null) {
+            return AuthzResult.deny(permissionCode, PLATFORM_LEVEL_TENANT_ID, "unauthenticated");
+        }
+        if (!currentUser.isPlatformAdmin()) {
+            return AuthzResult.deny(permissionCode, PLATFORM_LEVEL_TENANT_ID, "platform_admin_required");
+        }
+        if (hasPermission(currentUser.getUserId(), permissionCode)) {
+            return AuthzResult.allow(permissionCode, PLATFORM_LEVEL_TENANT_ID, "permission_granted");
+        }
+        return AuthzResult.deny(permissionCode, PLATFORM_LEVEL_TENANT_ID, "permission_denied");
+    }
+
+    private boolean hasPermission(Long userId, String permissionCode) {
+        List<UserRole> userRoles = userRoleRepository.findAllByUserIdWithRole(userId);
         Set<Long> roleIds = userRoles.stream()
                 .map(UserRole::getRole)
                 .filter(Objects::nonNull)
@@ -121,10 +153,7 @@ public class AuthorizationService {
                         .filter(Objects::nonNull)
                         .collect(Collectors.toSet());
 
-        if (permissionCodes.contains(permissionCode)) {
-            return AuthzResult.allow(permissionCode, targetTenantId, "permission_granted");
-        }
-        return AuthzResult.deny(permissionCode, targetTenantId, "permission_denied");
+        return permissionCodes.contains(permissionCode);
     }
 
     private void writeAccessLog(

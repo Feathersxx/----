@@ -1,0 +1,136 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>审计日志查看</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>审计日志查看</h1>
+    <p>本页面用于课程实验演示。Agent 调用为模拟调用。切换模式用于观察不同鉴权机制的效果。</p>
+    <div class="nav">
+      <a href="index.html">返回首页</a>
+      <a href="agents.html">模拟 Agent 资源调用</a>
+      <a href="policies.html">策略实验</a>
+      <a href="javascript:void(0)" id="logoutLink">退出登录</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="grid grid-2">
+      <div>
+        <label for="decisionFilter">decision 筛选</label>
+        <select id="decisionFilter">
+          <option value="">全部</option>
+          <option value="allow">allow</option>
+          <option value="deny">deny</option>
+        </select>
+      </div>
+      <div>
+        <label for="limitFilter">limit</label>
+        <input id="limitFilter" type="number" value="50">
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <button id="searchBtn" type="button">查询日志</button>
+      <button id="resetBtn" class="secondary" type="button">重置筛选</button>
+    </div>
+    <div id="status" class="status" style="display:none;"></div>
+  </div>
+
+  <div class="card" style="overflow:auto;">
+    <table>
+      <thead>
+      <tr>
+        <th>createdAt</th>
+        <th>username</th>
+        <th>action</th>
+        <th>resource</th>
+        <th>decision</th>
+        <th>reason</th>
+        <th>authzMode</th>
+        <th>detail</th>
+      </tr>
+      </thead>
+      <tbody id="auditRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+  if (!App.ensureLoggedIn()) {
+    throw new Error("not logged in");
+  }
+
+  App.byId("logoutLink").addEventListener("click", App.logout);
+  const statusEl = App.byId("status");
+  const rowsEl = App.byId("auditRows");
+
+  function buildQuery() {
+    const params = new URLSearchParams();
+    const decision = App.byId("decisionFilter").value.trim();
+    const limit = App.byId("limitFilter").value.trim();
+    if (decision) params.set("decision", decision);
+    if (limit) params.set("limit", limit);
+    return params.toString();
+  }
+
+  function renderLogs(list) {
+    rowsEl.innerHTML = "";
+    (list || []).forEach(function (item) {
+      const tr = document.createElement("tr");
+      const decisionClass = item.decision === "allow" ? "allow" : "deny";
+      tr.innerHTML =
+        "<td>" + (item.createdAt || "") + "</td>" +
+        "<td>" + (item.username || "") + "</td>" +
+        "<td>" + (item.action || "") + "</td>" +
+        "<td class='mono'>" + (item.resource || "") + "</td>" +
+        "<td><span class='pill " + decisionClass + "'>" + (item.decision || "") + "</span></td>" +
+        "<td>" + (item.reason || "") + "</td>" +
+        "<td>" + (item.authzMode || "") + "</td>" +
+        "<td><pre class='mono' style='margin:0;white-space:pre-wrap;'>" + App.formatJson(item.detail) + "</pre></td>";
+      rowsEl.appendChild(tr);
+    });
+  }
+
+  async function loadLogs() {
+    const query = buildQuery();
+    const url = "/api/audit/logs" + (query ? ("?" + query) : "");
+    const resp = await App.apiFetch(url);
+    const list = resp.data || [];
+    renderLogs(list);
+    App.showStatus(statusEl, "审计日志已加载，共 " + list.length + " 条。", false);
+  }
+
+  App.byId("searchBtn").addEventListener("click", async function () {
+    try {
+      await loadLogs();
+    } catch (err) {
+      App.showStatus(statusEl, err.message, true);
+    }
+  });
+
+  App.byId("resetBtn").addEventListener("click", async function () {
+    App.byId("decisionFilter").value = "";
+    App.byId("limitFilter").value = "50";
+    try {
+      await loadLogs();
+    } catch (err) {
+      App.showStatus(statusEl, err.message, true);
+    }
+  });
+
+  (async function init() {
+    try {
+      await loadLogs();
+    } catch (err) {
+      App.showStatus(statusEl, err.message, true);
+    }
+  })();
+</script>
+</body>
+</html>

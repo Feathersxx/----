@@ -1,0 +1,274 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>策略实验</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>策略实验</h1>
+    <p>本页面用于课程实验演示。Agent 调用为模拟调用。切换模式用于观察不同鉴权机制的效果。</p>
+    <div class="nav">
+      <a href="index.html">返回首页</a>
+      <a href="agents.html">模拟 Agent 资源调用</a>
+      <a href="audit.html">审计日志查看</a>
+      <a href="javascript:void(0)" id="logoutLink">退出登录</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>新增 time_window 策略</h2>
+    <form id="timeWindowForm" class="grid grid-2">
+      <div>
+        <label for="twTenantId">tenantId（platformAdmin 必填）</label>
+        <input id="twTenantId" placeholder="例如 1">
+      </div>
+      <div>
+        <label for="twPermission">permissionCode</label>
+        <input id="twPermission" value="agent:invoke">
+      </div>
+      <div>
+        <label for="twStart">start (HH:mm)</label>
+        <input id="twStart" value="09:00">
+      </div>
+      <div>
+        <label for="twEnd">end (HH:mm)</label>
+        <input id="twEnd" value="18:00">
+      </div>
+      <div>
+        <label for="twEnabled">enabled</label>
+        <select id="twEnabled">
+          <option value="true">true</option>
+          <option value="false">false</option>
+        </select>
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <button type="submit">新增 time_window</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>新增 request_rate 策略</h2>
+    <form id="rateForm" class="grid grid-2">
+      <div>
+        <label for="rrTenantId">tenantId（platformAdmin 必填）</label>
+        <input id="rrTenantId" placeholder="例如 1">
+      </div>
+      <div>
+        <label for="rrPermission">permissionCode</label>
+        <input id="rrPermission" value="agent:invoke">
+      </div>
+      <div>
+        <label for="rrWindowSeconds">windowSeconds</label>
+        <input id="rrWindowSeconds" type="number" value="60">
+      </div>
+      <div>
+        <label for="rrMaxRequests">maxRequests</label>
+        <input id="rrMaxRequests" type="number" value="3">
+      </div>
+      <div>
+        <label for="rrEnabled">enabled</label>
+        <select id="rrEnabled">
+          <option value="true">true</option>
+          <option value="false">false</option>
+        </select>
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <button type="submit">新增 request_rate</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button id="reloadBtn" class="secondary" type="button">刷新策略列表</button>
+    </div>
+    <div id="status" class="status" style="display:none;"></div>
+    <table>
+      <thead>
+      <tr>
+        <th>id</th>
+        <th>tenantId</th>
+        <th>permissionCode</th>
+        <th>constraintType</th>
+        <th>value</th>
+        <th>enabled</th>
+        <th>createdAt</th>
+        <th>操作</th>
+      </tr>
+      </thead>
+      <tbody id="policyRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+  if (!App.ensureLoggedIn()) {
+    throw new Error("not logged in");
+  }
+
+  App.byId("logoutLink").addEventListener("click", App.logout);
+  const statusEl = App.byId("status");
+  const rowsEl = App.byId("policyRows");
+  let currentUser = null;
+
+  function parseTenantId(raw) {
+    const text = (raw || "").trim();
+    if (!text) return null;
+    const n = Number(text);
+    if (!Number.isInteger(n) || n <= 0) {
+      throw new Error("tenantId 必须是正整数");
+    }
+    return n;
+  }
+
+  function tenantIdForCreate(inputTenantId) {
+    if (currentUser && currentUser.platformAdmin) {
+      if (inputTenantId == null) {
+        throw new Error("platformAdmin 创建策略时必须填写 tenantId");
+      }
+      return inputTenantId;
+    }
+    return inputTenantId;
+  }
+
+  async function createPolicy(payload) {
+    await App.apiFetch("/api/policies", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+  }
+
+  function renderPolicies(list) {
+    rowsEl.innerHTML = "";
+    (list || []).forEach(function (p) {
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>" + p.id + "</td>" +
+        "<td>" + p.tenantId + "</td>" +
+        "<td>" + (p.permissionCode || "") + "</td>" +
+        "<td>" + (p.constraintType || "") + "</td>" +
+        "<td><pre class='mono' style='margin:0; white-space:pre-wrap;'>" + App.formatJson(p.value) + "</pre></td>" +
+        "<td>" + (p.enabled ? "true" : "false") + "</td>" +
+        "<td>" + (p.createdAt || "") + "</td>" +
+        "<td>" +
+        "<button type='button' class='secondary' data-toggle='" + p.id + "' data-enabled='" + p.enabled + "'>" + (p.enabled ? "停用" : "启用") + "</button> " +
+        "<button type='button' class='danger' data-del='" + p.id + "'>删除</button>" +
+        "</td>";
+      rowsEl.appendChild(tr);
+    });
+
+    rowsEl.querySelectorAll("button[data-toggle]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        const id = Number(btn.getAttribute("data-toggle"));
+        const enabled = btn.getAttribute("data-enabled") === "true";
+        btn.disabled = true;
+        try {
+          await App.apiFetch("/api/policies/" + id + "/enabled", {
+            method: "PATCH",
+            body: JSON.stringify({ enabled: !enabled })
+          });
+          await loadPolicies();
+        } catch (err) {
+          App.showStatus(statusEl, err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    rowsEl.querySelectorAll("button[data-del]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        const id = Number(btn.getAttribute("data-del"));
+        btn.disabled = true;
+        try {
+          await App.apiFetch("/api/policies/" + id, { method: "DELETE" });
+          await loadPolicies();
+        } catch (err) {
+          App.showStatus(statusEl, err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  async function loadPolicies() {
+    const resp = await App.apiFetch("/api/policies");
+    renderPolicies(resp.data || []);
+    App.showStatus(statusEl, "策略列表已加载，共 " + ((resp.data || []).length) + " 条。", false);
+  }
+
+  App.byId("reloadBtn").addEventListener("click", async function () {
+    try {
+      await loadPolicies();
+    } catch (err) {
+      App.showStatus(statusEl, err.message, true);
+    }
+  });
+
+  App.byId("timeWindowForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    try {
+      const tenantId = tenantIdForCreate(parseTenantId(App.byId("twTenantId").value));
+      await createPolicy({
+        tenantId: tenantId,
+        permissionCode: App.byId("twPermission").value.trim(),
+        constraintType: "time_window",
+        value: {
+          start: App.byId("twStart").value.trim(),
+          end: App.byId("twEnd").value.trim()
+        },
+        enabled: App.byId("twEnabled").value === "true"
+      });
+      await loadPolicies();
+      App.showStatus(statusEl, "time_window 策略创建成功", false);
+    } catch (err) {
+      App.showStatus(statusEl, err.message, true);
+    }
+  });
+
+  App.byId("rateForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    try {
+      const tenantId = tenantIdForCreate(parseTenantId(App.byId("rrTenantId").value));
+      await createPolicy({
+        tenantId: tenantId,
+        permissionCode: App.byId("rrPermission").value.trim(),
+        constraintType: "request_rate",
+        value: {
+          windowSeconds: Number(App.byId("rrWindowSeconds").value),
+          maxRequests: Number(App.byId("rrMaxRequests").value)
+        },
+        enabled: App.byId("rrEnabled").value === "true"
+      });
+      await loadPolicies();
+      App.showStatus(statusEl, "request_rate 策略创建成功", false);
+    } catch (err) {
+      App.showStatus(statusEl, err.message, true);
+    }
+  });
+
+  (async function init() {
+    try {
+      const me = await App.apiFetch("/api/auth/me");
+      currentUser = me.data || {};
+      if (currentUser && !currentUser.platformAdmin && currentUser.tenantId) {
+        App.byId("twTenantId").value = String(currentUser.tenantId);
+        App.byId("rrTenantId").value = String(currentUser.tenantId);
+      }
+      await loadPolicies();
+    } catch (err) {
+      App.showStatus(statusEl, err.message, true);
+    }
+  })();
+</script>
+</body>
+</html>

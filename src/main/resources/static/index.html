@@ -1,0 +1,102 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>实验演示首页</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>实验演示首页</h1>
+    <p>本页面用于课程实验演示。Agent 调用为模拟调用。切换模式用于观察不同鉴权机制的效果。</p>
+    <div class="nav">
+      <a href="agents.html">模拟 Agent 资源调用</a>
+      <a href="policies.html">策略实验</a>
+      <a href="audit.html">审计日志查看</a>
+      <a href="javascript:void(0)" id="logoutLink">退出登录</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>当前用户信息</h2>
+    <pre id="userInfo" class="mono"></pre>
+  </div>
+
+  <div class="card">
+    <h2>当前鉴权模式</h2>
+    <p>当前模式：<span id="modeText" class="pill"></span></p>
+    <div id="modeOps" style="display:none;">
+      <div class="row">
+        <button data-mode="auth_only">切换到 auth_only</button>
+        <button data-mode="rbac_only">切换到 rbac_only</button>
+        <button data-mode="full">切换到 full</button>
+      </div>
+    </div>
+    <div id="status" class="status" style="display:none;"></div>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+  if (!App.ensureLoggedIn()) {
+    throw new Error("not logged in");
+  }
+
+  const statusEl = App.byId("status");
+  App.byId("logoutLink").addEventListener("click", App.logout);
+
+  async function loadUser() {
+    const resp = await App.apiFetch("/api/auth/me");
+    const user = resp.data || {};
+    App.byId("userInfo").textContent = App.formatJson(user);
+    if (user.platformAdmin) {
+      App.byId("modeOps").style.display = "block";
+    }
+    return user;
+  }
+
+  async function loadMode() {
+    const resp = await App.apiFetch("/api/authz/mode");
+    const mode = (resp.data && resp.data.mode) || "unknown";
+    App.byId("modeText").textContent = mode;
+  }
+
+  async function switchMode(mode) {
+    await App.apiFetch("/api/authz/mode", {
+      method: "PUT",
+      body: JSON.stringify({ mode: mode })
+    });
+    await loadMode();
+    App.showStatus(statusEl, "已切换鉴权模式: " + mode, false);
+  }
+
+  document.querySelectorAll("button[data-mode]").forEach(function (btn) {
+    btn.addEventListener("click", async function () {
+      const mode = btn.getAttribute("data-mode");
+      try {
+        btn.disabled = true;
+        await switchMode(mode);
+      } catch (err) {
+        App.showStatus(statusEl, err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+
+  (async function init() {
+    try {
+      await loadUser();
+      await loadMode();
+    } catch (err) {
+      App.showStatus(statusEl, err.message, true);
+      if (err.status === 401) {
+        window.location.href = "login.html";
+      }
+    }
+  })();
+</script>
+</body>
+</html>

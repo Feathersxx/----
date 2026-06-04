@@ -1,0 +1,33 @@
+# Local developer tooling
+.devtools/
+
+# Maven / Java build output
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Runtime files and logs
+*.pid
+*.log
+hs_err_pid*
+replay_pid*
+results/
+
+# Python helper script caches
+__pycache__/
+*.py[cod]
+
+# Local environment overrides
+.env
+.env.*
+
+# IDE / editor metadata
+.idea/
+.vscode/
+*.iml
+
+# OS metadata
+.DS_Store
+Thumbs.db

@@ -1,0 +1,118 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模拟 Agent 资源调用</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>模拟 Agent 资源调用</h1>
+    <p>本页面用于课程实验演示。Agent 调用为模拟调用。切换模式用于观察不同鉴权机制的效果。</p>
+    <div class="nav">
+      <a href="index.html">返回首页</a>
+      <a href="policies.html">策略实验</a>
+      <a href="audit.html">审计日志查看</a>
+      <a href="javascript:void(0)" id="logoutLink">退出登录</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button id="reloadBtn" class="secondary">刷新 Agent 列表</button>
+    </div>
+    <div id="status" class="status" style="display:none;"></div>
+    <table>
+      <thead>
+      <tr>
+        <th>agentId</th>
+        <th>tenantId</th>
+        <th>active</th>
+        <th>操作</th>
+        <th>调用结果</th>
+      </tr>
+      </thead>
+      <tbody id="agentRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+  if (!App.ensureLoggedIn()) {
+    throw new Error("not logged in");
+  }
+  App.byId("logoutLink").addEventListener("click", App.logout);
+
+  const statusEl = App.byId("status");
+  const rowsEl = App.byId("agentRows");
+
+  function resultHtml(decision, text) {
+    const cls = decision === "allow" ? "allow" : "deny";
+    return '<span class="pill ' + cls + '">' + decision + '</span><div style="margin-top:6px;">' + text + "</div>";
+  }
+
+  function renderAgents(list) {
+    rowsEl.innerHTML = "";
+    (list || []).forEach(function (agent) {
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>" + (agent.agentId || "") + "</td>" +
+        "<td>" + (agent.tenantId ?? "") + "</td>" +
+        "<td>" + (agent.active ? "true" : "false") + "</td>" +
+        "<td><button type='button' data-agent='" + (agent.agentId || "") + "'>调用</button></td>" +
+        "<td class='result-cell'>-</td>";
+      rowsEl.appendChild(tr);
+    });
+
+    rowsEl.querySelectorAll("button[data-agent]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        const agentId = btn.getAttribute("data-agent");
+        const resultCell = btn.closest("tr").querySelector(".result-cell");
+        btn.disabled = true;
+        resultCell.textContent = "调用中...";
+        try {
+          const resp = await App.apiFetch("/api/agents/" + encodeURIComponent(agentId) + "/invoke", {
+            method: "POST"
+          });
+          const data = resp.data || {};
+          const msg = data.message || resp.message || "invoke success";
+          resultCell.innerHTML = resultHtml("allow", msg);
+        } catch (err) {
+          const payload = err.payload || {};
+          const reason = payload.data && payload.data.reason ? payload.data.reason : "";
+          const msg = payload.message || err.message;
+          resultCell.innerHTML = resultHtml("deny", reason ? (msg + " | reason: " + reason) : msg);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  async function loadAgents() {
+    const resp = await App.apiFetch("/api/agents");
+    renderAgents(resp.data || []);
+    App.showStatus(statusEl, "Agent 列表已加载，共 " + ((resp.data || []).length) + " 条。", false);
+  }
+
+  App.byId("reloadBtn").addEventListener("click", async function () {
+    try {
+      await loadAgents();
+    } catch (err) {
+      App.showStatus(statusEl, err.message, true);
+    }
+  });
+
+  (async function init() {
+    try {
+      await loadAgents();
+    } catch (err) {
+      App.showStatus(statusEl, err.message, true);
+    }
+  })();
+</script>
+</body>
+</html>

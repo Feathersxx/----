@@ -13,11 +13,6 @@ target/
 *.log
 hs_err_pid*
 replay_pid*
-results/
-
-# Python helper script caches
-__pycache__/
-*.py[cod]
 
 # Local environment overrides
 .env

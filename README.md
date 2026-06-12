@@ -14,7 +14,6 @@
 - 审计日志：记录 allow / deny、reason、authzMode、资源和客户端信息
 - 实验记录清理：平台管理员可在首页一键清除审计实验记录
 - 静态演示页面：登录、Agent 调用、策略管理、审计查询
-- 自动化实验脚本：批量切换模式、执行用例并导出 CSV/Markdown 结果
 
 ## 技术栈
 
@@ -25,7 +24,6 @@
 - H2 内存数据库
 - Maven 3.9+
 - HTML / CSS / JavaScript 静态前端
-- Python 3.10+（可选，仅运行自动化实验脚本需要）
 
 ## 项目结构
 
@@ -44,7 +42,7 @@
 │  ├─ application.yml
 │  └─ static        # 演示前端页面
 ├─ src/test/java    # 集成测试
-├─ scripts          # 环境安装与实验脚本
+├─ scripts          # 环境安装脚本
 ├─ install-dev-env.bat
 ├─ pom.xml
 └─ README.md
@@ -80,14 +78,6 @@ mvn -v
 
 ```bash
 mvn -U dependency:go-offline
-```
-
-### 可选：安装 Python 脚本依赖
-
-自动化实验脚本需要 `requests`：
-
-```bash
-python -m pip install requests
 ```
 
 ## 运行步骤
@@ -193,41 +183,6 @@ curl -X PUT http://localhost:8080/api/authz/mode \
 12. 使用 `alice` 连续调用 `agent-a` 4 次，前 3 次放行，第 4 次触发 `rate_limited`
 13. 打开审计日志页，查看 allow / deny、reason 与 authzMode
 
-### 自动化演示
-
-先启动后端：
-
-```bash
-mvn spring-boot:run
-```
-
-另开终端运行实验脚本：
-
-```bash
-python scripts/run_experiments.py
-```
-
-脚本会自动完成：
-
-- 登录 `admin`、`alice`、`bob`、`guestA`
-- 依次切换 `auth_only`、`rbac_only`、`full`
-- 执行固定的跨租户、无权限、正常调用用例
-- 在 `full` 模式创建 `request_rate` 策略并触发限流
-- 导出实验结果
-
-输出文件：
-
-```text
-results/experiment_results.csv
-results/experiment_summary.md
-```
-
-如后端地址不是默认值：
-
-```bash
-python scripts/run_experiments.py --base-url http://localhost:8081
-```
-
 ## 常用 API
 
 登录并获取 token：
@@ -295,8 +250,6 @@ java -jar target/ai-agent-rbac-0.0.1-SNAPSHOT.jar
 
 - `target/`
 - `.devtools/`
-- `results/`
-- `__pycache__/`
 - `*.class`、`*.jar`、`*.log`
 
 推荐提交前执行：

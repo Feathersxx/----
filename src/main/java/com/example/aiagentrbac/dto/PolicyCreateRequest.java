@@ -2,12 +2,24 @@ package com.example.aiagentrbac.dto;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
+/**
+ * 创建策略约束请求体。
+ */
 public class PolicyCreateRequest {
 
+    /** 目标租户 ID；平台管理员创建策略时必填。 */
     private Long tenantId;
+
+    /** 策略作用的权限码。 */
     private String permissionCode;
+
+    /** 策略类型，例如 time_window 或 request_rate。 */
     private String constraintType;
+
+    /** 策略参数，支持 JSON 对象或可解析为 JSON 对象的字符串。 */
     private JsonNode value;
+
+    /** 是否启用，空值表示默认启用。 */
     private Boolean enabled;
 
     public Long getTenantId() {

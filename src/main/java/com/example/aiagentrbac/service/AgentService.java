@@ -17,15 +17,28 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Agent 查询和调用业务服务。
+ */
 @Service
 public class AgentService {
 
+    /** 调用 Agent 必须具备的权限码。 */
     private static final String INVOKE_PERMISSION = "agent:invoke";
+
+    /** 业务调用审计日志使用的动作名称。 */
     private static final String INVOKE_ACTION = "agent:invoke";
 
+    /** Agent 数据访问对象。 */
     private final AgentRepository agentRepository;
+
+    /** 权限检查服务。 */
     private final AuthorizationService authorizationService;
+
+    /** 访问日志数据访问对象，用于记录调用结果。 */
     private final AccessLogRepository accessLogRepository;
+
+    /** 当前鉴权模式服务，用于补充审计上下文。 */
     private final AuthzModeService authzModeService;
 
     public AgentService(
@@ -40,6 +53,11 @@ public class AgentService {
         this.authzModeService = authzModeService;
     }
 
+    /**
+     * 查询当前用户可见的 Agent。
+     *
+     * <p>平台管理员可查看全部 Agent，普通用户只能查看自身租户下的 Agent。</p>
+     */
     @Transactional(readOnly = true)
     public List<AgentSummaryResponse> listVisibleAgents(CurrentUser currentUser) {
         List<Agent> agents = currentUser.isPlatformAdmin()
@@ -49,6 +67,11 @@ public class AgentService {
         return agents.stream().map(this::toSummary).toList();
     }
 
+    /**
+     * 调用指定 Agent。
+     *
+     * <p>本示例不连接真实 AI 服务，只模拟调用成功；无论拒绝或成功都会写入调用审计。</p>
+     */
     @Transactional(noRollbackFor = {AccessDeniedException.class, ResponseStatusException.class})
     public AgentInvokeResponse invokeAgent(
             String agentId,
@@ -58,6 +81,7 @@ public class AgentService {
     ) {
         Agent agent = agentRepository.findByName(agentId).orElse(null);
         if (agent == null) {
+            // Agent 不存在时无法取得目标租户，使用当前用户租户作为审计回退范围。
             writeInvokeAudit(
                     currentUser,
                     fallbackTenantId(currentUser),
@@ -72,6 +96,7 @@ public class AgentService {
 
         Long tenantId = agent.getTenant().getId();
         if (!agent.isActive()) {
+            // 停用的 Agent 不进入权限判断，直接记为业务拒绝。
             writeInvokeAudit(
                     currentUser,
                     tenantId,
@@ -84,6 +109,7 @@ public class AgentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Agent is inactive");
         }
 
+        // 调用动作先经过统一鉴权服务，便于 RBAC 和策略约束复用同一套规则。
         AuthzResult authzResult = authorizationService.checkPermission(
                 currentUser,
                 tenantId,
@@ -124,6 +150,9 @@ public class AgentService {
         return response;
     }
 
+    /**
+     * 将 Agent 实体压缩为列表页所需字段。
+     */
     private AgentSummaryResponse toSummary(Agent agent) {
         AgentSummaryResponse summary = new AgentSummaryResponse();
         summary.setAgentId(agent.getName());
@@ -133,6 +162,11 @@ public class AgentService {
         return summary;
     }
 
+    /**
+     * 写入业务调用审计日志。
+     *
+     * <p>该日志记录的是 Agent 调用本身，与 {@link AuthorizationService} 写入的权限检查日志互补。</p>
+     */
     private void writeInvokeAudit(
             CurrentUser currentUser,
             Long tenantId,
@@ -156,6 +190,9 @@ public class AgentService {
         accessLogRepository.save(accessLog);
     }
 
+    /**
+     * 在缺少目标 Agent 时为审计日志提供一个稳定租户 ID。
+     */
     private Long fallbackTenantId(CurrentUser currentUser) {
         return currentUser.getTenantId() == null ? 0L : currentUser.getTenantId();
     }

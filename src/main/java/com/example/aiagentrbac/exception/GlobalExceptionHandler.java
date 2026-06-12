@@ -9,9 +9,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Map;
 
+/**
+ * REST 接口的全局异常处理器。
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    /**
+     * 将业务鉴权拒绝转换为 403 响应。
+     */
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Map<String, String>>> handleAccessDeniedException(AccessDeniedException ex) {
         ApiResponse<Map<String, String>> body = ApiResponse.fail(
@@ -21,6 +27,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
+    /**
+     * 将主动抛出的 HTTP 状态异常转换为统一响应体。
+     */
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiResponse<Map<String, String>>> handleResponseStatusException(ResponseStatusException ex) {
         HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
@@ -32,6 +41,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(resolvedStatus).body(body);
     }
 
+    /**
+     * 捕获未预期异常，避免直接暴露框架默认错误页。
+     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Map<String, String>>> handleException(Exception ex) {
         ApiResponse<Map<String, String>> body = ApiResponse.fail(

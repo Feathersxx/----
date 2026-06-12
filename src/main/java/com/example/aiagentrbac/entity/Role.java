@@ -11,6 +11,9 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
 
+/**
+ * RBAC 角色实体，用于聚合权限。
+ */
 @Entity
 @Table(
         name = "roles",
@@ -20,25 +23,34 @@ import java.time.LocalDateTime;
 )
 public class Role extends BaseEntity {
 
+    /** 角色名称，全局唯一。 */
     @Column(nullable = false, length = 64)
     private String name;
 
+    /** 角色描述。 */
     @Column(length = 255)
     private String description;
 
+    /** 预留的租户级角色归属；当前初始化数据使用平台级角色。 */
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "tenant_id", nullable = true)
     private Tenant tenant;
 
+    /** 角色是否启用。 */
     @Column(nullable = false)
     private boolean active = true;
 
+    /** 创建时间。 */
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /** 最近更新时间。 */
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
+    /**
+     * 首次持久化前自动写入创建和更新时间。
+     */
     @PrePersist
     public void prePersist() {
         LocalDateTime now = LocalDateTime.now();
@@ -46,6 +58,9 @@ public class Role extends BaseEntity {
         this.updatedAt = now;
     }
 
+    /**
+     * 更新前刷新更新时间。
+     */
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = LocalDateTime.now();

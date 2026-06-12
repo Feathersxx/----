@@ -13,15 +13,22 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 
+/**
+ * 未认证访问受保护接口时的 JSON 响应入口。
+ */
 @Component
 public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
+    /** 用于序列化统一响应体。 */
     private final ObjectMapper objectMapper;
 
     public RestAuthenticationEntryPoint(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * 将 Spring Security 的认证异常转换为统一 401 JSON 响应。
+     */
     @Override
     public void commence(
             HttpServletRequest request,

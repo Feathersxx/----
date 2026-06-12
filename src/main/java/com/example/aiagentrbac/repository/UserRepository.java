@@ -6,12 +6,24 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+/**
+ * 用户数据访问对象。
+ */
 public interface UserRepository extends JpaRepository<User, Long> {
+    /**
+     * 按用户名查找用户。
+     */
     Optional<User> findByUsername(String username);
 
+    /**
+     * 按用户名查找用户并预加载租户，供登录认证使用。
+     */
     @Query("select u from User u left join fetch u.tenant where u.username = :username")
     Optional<User> findByUsernameWithTenant(@Param("username") String username);
 
+    /**
+     * 按用户 ID 查找用户并预加载租户。
+     */
     @Query("select u from User u left join fetch u.tenant where u.id = :id")
     Optional<User> findByIdWithTenant(@Param("id") Long id);
 }

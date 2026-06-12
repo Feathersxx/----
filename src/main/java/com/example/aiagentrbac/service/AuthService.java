@@ -15,10 +15,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * 用户认证和当前用户资料服务。
+ */
 @Service
 public class AuthService {
 
+    /** Spring Security 认证管理器。 */
     private final AuthenticationManager authenticationManager;
+
+    /** JWT 生成和解析组件。 */
     private final JwtTokenProvider jwtTokenProvider;
 
     public AuthService(AuthenticationManager authenticationManager, JwtTokenProvider jwtTokenProvider) {
@@ -26,6 +32,9 @@ public class AuthService {
         this.jwtTokenProvider = jwtTokenProvider;
     }
 
+    /**
+     * 校验用户名密码并生成登录响应。
+     */
     public AuthLoginResponse login(String username, String password) {
         if (!StringUtils.hasText(username) || !StringUtils.hasText(password)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "username and password are required");
@@ -33,6 +42,7 @@ public class AuthService {
 
         Authentication authentication;
         try {
+            // 让 Spring Security 统一处理密码匹配、用户加载和账号状态校验。
             authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(username, password)
             );
@@ -58,6 +68,9 @@ public class AuthService {
         return response;
     }
 
+    /**
+     * 将安全上下文中的 Principal 转为前端可消费的当前用户响应。
+     */
     public CurrentUserResponse me(UserPrincipal principal) {
         CurrentUserResponse response = new CurrentUserResponse();
         response.setUserId(principal.getUserId());

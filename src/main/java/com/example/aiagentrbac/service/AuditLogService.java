@@ -14,17 +14,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * 审计日志查询和维护服务。
+ */
 @Service
 public class AuditLogService {
 
+    /** 未指定 limit 时默认返回的日志条数。 */
     private static final int DEFAULT_LIMIT = 100;
 
+    /** 审计日志数据访问对象。 */
     private final AccessLogRepository accessLogRepository;
 
     public AuditLogService(AccessLogRepository accessLogRepository) {
         this.accessLogRepository = accessLogRepository;
     }
 
+    /**
+     * 按调用者范围和可选过滤条件查询审计日志。
+     */
     @Transactional(readOnly = true)
     public List<AuditLogResponse> queryLogs(
             CurrentUser currentUser,
@@ -45,6 +53,9 @@ public class AuditLogService {
                 .toList();
     }
 
+    /**
+     * 清空全部审计日志并返回删除前的总数。
+     */
     @Transactional
     public long clearAllLogs() {
         long deletedCount = accessLogRepository.count();
@@ -52,6 +63,9 @@ public class AuditLogService {
         return deletedCount;
     }
 
+    /**
+     * 将租户范围和查询参数拼装为 JPA Specification。
+     */
     private Specification<AccessLog> buildSpec(
             Long tenantId,
             String decision,
@@ -83,6 +97,9 @@ public class AuditLogService {
         return spec;
     }
 
+    /**
+     * 解析查询上限，防止零或负数进入分页查询。
+     */
     private int resolveLimit(Integer limit) {
         if (limit == null) {
             return DEFAULT_LIMIT;
@@ -93,6 +110,9 @@ public class AuditLogService {
         return limit;
     }
 
+    /**
+     * 非平台用户必须带有租户上下文，才能限定其日志可见范围。
+     */
     private Long requireTenantId(CurrentUser currentUser) {
         if (currentUser.getTenantId() == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "tenant context is required");
@@ -100,6 +120,9 @@ public class AuditLogService {
         return currentUser.getTenantId();
     }
 
+    /**
+     * 判断字符串是否包含非空白字符。
+     */
     private boolean hasText(String value) {
         return value != null && !value.isBlank();
     }

@@ -3,20 +3,47 @@ package com.example.aiagentrbac.dto;
 import com.example.aiagentrbac.entity.AccessLog;
 import java.time.LocalDateTime;
 
+/**
+ * 审计日志查询响应。
+ */
 public class AuditLogResponse {
 
+    /** 日志创建时间。 */
     private LocalDateTime createdAt;
+
+    /** 发起请求的用户名。 */
     private String username;
+
+    /** 发起请求的用户 ID。 */
     private Long userId;
+
+    /** 请求所属租户 ID。 */
     private Long tenantId;
+
+    /** 审计动作。 */
     private String action;
+
+    /** 被访问资源。 */
     private String resource;
+
+    /** 判定结果。 */
     private String decision;
+
+    /** 判定原因。 */
     private String reason;
+
+    /** 客户端 IP。 */
     private String clientIp;
+
+    /** 附加详情。 */
     private String detail;
+
+    /** 产生日志时的鉴权模式。 */
     private String authzMode;
 
+    /**
+     * 从审计日志实体转换为响应 DTO。
+     */
     public static AuditLogResponse fromEntity(AccessLog entity) {
         AuditLogResponse response = new AuditLogResponse();
         response.setCreatedAt(entity.getCreatedAt());

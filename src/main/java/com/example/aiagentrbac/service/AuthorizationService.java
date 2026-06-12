@@ -15,16 +15,31 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 统一授权服务，负责认证、租户边界、RBAC 权限和策略约束的组合判断。
+ */
 @Service
 public class AuthorizationService {
 
+    /** 权限检查日志使用的动作前缀。 */
     private static final String ACTION_CHECK_PERMISSION = "check_permission";
+
+    /** 平台级权限检查使用的虚拟租户 ID。 */
     private static final long PLATFORM_LEVEL_TENANT_ID = 0L;
 
+    /** 用户角色关系数据访问对象。 */
     private final UserRoleRepository userRoleRepository;
+
+    /** 角色权限关系数据访问对象。 */
     private final RolePermissionRepository rolePermissionRepository;
+
+    /** 访问日志数据访问对象。 */
     private final AccessLogRepository accessLogRepository;
+
+    /** 当前鉴权模式服务。 */
     private final AuthzModeService authzModeService;
+
+    /** 策略约束服务。 */
     private final PolicyService policyService;
 
     public AuthorizationService(
@@ -41,6 +56,9 @@ public class AuthorizationService {
         this.policyService = policyService;
     }
 
+    /**
+     * 根据当前鉴权模式检查用户对目标租户权限码的访问结果。
+     */
     @Transactional
     public AuthzResult checkPermission(
             CurrentUser currentUser,
@@ -50,6 +68,7 @@ public class AuthorizationService {
             String clientIp
     ) {
         AuthzMode mode = authzModeService.getCurrentMode();
+        // 鉴权模式用于实验性对比：只认证、只 RBAC、RBAC 加策略。
         AuthzResult result = switch (mode) {
             case AUTH_ONLY -> checkAuthOnly(currentUser, targetTenantId, permissionCode);
             case RBAC_ONLY -> checkTenantAndRbac(currentUser, targetTenantId, permissionCode);
@@ -60,6 +79,9 @@ public class AuthorizationService {
         return result;
     }
 
+    /**
+     * 检查权限并在拒绝时抛出统一业务异常。
+     */
     @Transactional
     public void assertPermission(
             CurrentUser currentUser,
@@ -74,6 +96,9 @@ public class AuthorizationService {
         }
     }
 
+    /**
+     * 检查仅平台管理员可执行的权限。
+     */
     @Transactional
     public void assertPlatformPermission(
             CurrentUser currentUser,
@@ -89,6 +114,9 @@ public class AuthorizationService {
         }
     }
 
+    /**
+     * AUTH_ONLY 模式只确认用户已认证，不检查租户和权限。
+     */
     private AuthzResult checkAuthOnly(CurrentUser currentUser, Long targetTenantId, String permissionCode) {
         if (currentUser == null || currentUser.getUserId() == null) {
             return AuthzResult.deny(permissionCode, targetTenantId, "unauthenticated");
@@ -96,6 +124,9 @@ public class AuthorizationService {
         return AuthzResult.allow(permissionCode, targetTenantId, "auth_only_passed");
     }
 
+    /**
+     * FULL 模式先执行租户与 RBAC 判断，再执行启用的策略约束。
+     */
     private AuthzResult checkFull(CurrentUser currentUser, Long targetTenantId, String permissionCode) {
         AuthzResult baseResult = checkTenantAndRbac(currentUser, targetTenantId, permissionCode);
         if (!baseResult.isAllowed()) {
@@ -110,6 +141,9 @@ public class AuthorizationService {
         return AuthzResult.allow(permissionCode, targetTenantId, baseResult.getReason(), policyResult.getDetail());
     }
 
+    /**
+     * 检查用户是否处于目标租户范围内，并判断其角色是否拥有指定权限。
+     */
     private AuthzResult checkTenantAndRbac(CurrentUser currentUser, Long targetTenantId, String permissionCode) {
         if (currentUser == null || currentUser.getUserId() == null) {
             return AuthzResult.deny(permissionCode, targetTenantId, "unauthenticated");
@@ -125,6 +159,9 @@ public class AuthorizationService {
         return AuthzResult.deny(permissionCode, targetTenantId, "permission_denied");
     }
 
+    /**
+     * 平台级权限要求调用者是平台管理员且角色拥有对应权限码。
+     */
     private AuthzResult checkPlatformRbac(CurrentUser currentUser, String permissionCode) {
         if (currentUser == null || currentUser.getUserId() == null) {
             return AuthzResult.deny(permissionCode, PLATFORM_LEVEL_TENANT_ID, "unauthenticated");
@@ -138,6 +175,9 @@ public class AuthorizationService {
         return AuthzResult.deny(permissionCode, PLATFORM_LEVEL_TENANT_ID, "permission_denied");
     }
 
+    /**
+     * 汇总用户所有角色的权限码并判断是否包含目标权限。
+     */
     private boolean hasPermission(Long userId, String permissionCode) {
         List<UserRole> userRoles = userRoleRepository.findAllByUserIdWithRole(userId);
         Set<Long> roleIds = userRoles.stream()
@@ -156,6 +196,9 @@ public class AuthorizationService {
         return permissionCodes.contains(permissionCode);
     }
 
+    /**
+     * 写入每次权限检查的审计日志。
+     */
     private void writeAccessLog(
             CurrentUser currentUser,
             Long targetTenantId,

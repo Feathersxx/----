@@ -19,10 +19,16 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
 
+/**
+ * JWT 生成和解析组件。
+ */
 @Component
 public class JwtTokenProvider {
 
+    /** HMAC 签名密钥。 */
     private final SecretKey secretKey;
+
+    /** 令牌有效期，单位为秒。 */
     private final long expirationSeconds;
 
     public JwtTokenProvider(
@@ -32,10 +38,14 @@ public class JwtTokenProvider {
         if (secret == null || secret.length() < 32) {
             throw new IllegalArgumentException("JWT secret must be at least 32 characters long.");
         }
+        // JJWT 要求 HS256 密钥具备足够长度，配置校验可提前暴露部署问题。
         this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expirationSeconds = expirationSeconds;
     }
 
+    /**
+     * 根据登录用户生成包含租户、平台管理员标记和角色的 JWT。
+     */
     public String generateToken(UserPrincipal principal) {
         Instant now = Instant.now();
         Instant expiry = now.plusSeconds(expirationSeconds);
@@ -53,6 +63,9 @@ public class JwtTokenProvider {
                 .compact();
     }
 
+    /**
+     * 解析 JWT 并构建 Spring Security Authentication。
+     */
     public Authentication getAuthentication(String token) {
         Claims claims = parseClaims(token);
         String username = claims.getSubject();
@@ -83,6 +96,9 @@ public class JwtTokenProvider {
         );
     }
 
+    /**
+     * 校验签名和过期时间后返回声明体。
+     */
     private Claims parseClaims(String token) throws JwtException {
         Jws<Claims> claimsJws = Jwts.parserBuilder()
                 .setSigningKey(secretKey)
@@ -91,6 +107,9 @@ public class JwtTokenProvider {
         return claimsJws.getBody();
     }
 
+    /**
+     * 将 JWT 中可能的数字或字符串值转换为 Long。
+     */
     private Long toLong(Object value) {
         if (value == null) {
             return null;
@@ -101,6 +120,9 @@ public class JwtTokenProvider {
         return Long.parseLong(value.toString());
     }
 
+    /**
+     * 将 JWT roles 声明转换为不可变字符串列表。
+     */
     @SuppressWarnings("unchecked")
     private List<String> toStringList(Object value) {
         if (value == null) {

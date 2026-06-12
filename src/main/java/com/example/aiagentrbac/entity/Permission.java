@@ -7,6 +7,9 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
 
+/**
+ * RBAC 权限实体。
+ */
 @Entity
 @Table(
         name = "permissions",
@@ -16,15 +19,21 @@ import java.time.LocalDateTime;
 )
 public class Permission extends BaseEntity {
 
+    /** 权限码，例如 agent:invoke。 */
     @Column(nullable = false, length = 128)
     private String code;
 
+    /** 权限说明。 */
     @Column(length = 255)
     private String description;
 
+    /** 创建时间。 */
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /**
+     * 首次持久化前自动写入创建时间。
+     */
     @PrePersist
     public void prePersist() {
         this.createdAt = LocalDateTime.now();

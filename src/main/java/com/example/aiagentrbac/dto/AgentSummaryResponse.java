@@ -1,10 +1,20 @@
 package com.example.aiagentrbac.dto;
 
+/**
+ * Agent 列表项响应。
+ */
 public class AgentSummaryResponse {
 
+    /** Agent 的业务标识。 */
     private String agentId;
+
+    /** Agent 名称。 */
     private String agentName;
+
+    /** Agent 所属租户 ID。 */
     private Long tenantId;
+
+    /** Agent 是否启用。 */
     private boolean active;
 
     public String getAgentId() {

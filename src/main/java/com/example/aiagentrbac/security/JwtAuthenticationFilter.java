@@ -18,10 +18,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+/**
+ * 每个请求执行一次的 JWT 认证过滤器。
+ */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    /** JWT 解析组件。 */
     private final JwtTokenProvider jwtTokenProvider;
+
+    /** 用于输出 JSON 错误响应。 */
     private final ObjectMapper objectMapper;
 
     public JwtAuthenticationFilter(JwtTokenProvider jwtTokenProvider, ObjectMapper objectMapper) {
@@ -29,6 +35,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * 从 Authorization: Bearer 头中解析令牌并建立 Spring Security 认证上下文。
+     */
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -37,6 +46,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         String authorizationHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (!StringUtils.hasText(authorizationHeader) || !authorizationHeader.startsWith("Bearer ")) {
+            // 未携带 Bearer 令牌时继续后续过滤器，由授权规则决定是否允许匿名访问。
             filterChain.doFilter(request, response);
             return;
         }
@@ -57,6 +67,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
     }
 
+    /**
+     * 直接写入统一格式的 401 响应。
+     */
     private void writeUnauthorized(HttpServletResponse response, String message, String errorCode) throws IOException {
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);

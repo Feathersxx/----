@@ -17,14 +17,23 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * 审计日志查询和清理接口。
+ */
 @RestController
 @RequestMapping("/api/audit")
 public class AuditController {
 
+    /** 读取审计日志所需的权限码。 */
     private static final String AUDIT_READ_PERMISSION = "audit:read";
+
+    /** 平台级鉴权使用的虚拟租户 ID。 */
     private static final long PLATFORM_LEVEL_TENANT_ID = 0L;
 
+    /** 执行访问控制校验并写入鉴权日志。 */
     private final AuthorizationService authorizationService;
+
+    /** 审计日志查询、过滤和清理服务。 */
     private final AuditLogService auditLogService;
 
     public AuditController(AuthorizationService authorizationService, AuditLogService auditLogService) {
@@ -32,6 +41,11 @@ public class AuditController {
         this.auditLogService = auditLogService;
     }
 
+    /**
+     * 按可选条件查询审计日志。
+     *
+     * <p>平台管理员可查看全局日志，租户用户只能查看自己租户范围内的日志。</p>
+     */
     @GetMapping("/logs")
     public ApiResponse<List<AuditLogResponse>> queryLogs(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -66,6 +80,9 @@ public class AuditController {
         return ApiResponse.success("Audit logs fetched", data);
     }
 
+    /**
+     * 清空全部审计日志，仅平台管理员可以执行。
+     */
     @DeleteMapping("/logs")
     public ApiResponse<Long> clearLogs(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -83,6 +100,9 @@ public class AuditController {
         return ApiResponse.success("Audit logs cleared", deletedCount);
     }
 
+    /**
+     * 确保非平台用户具备租户上下文，否则无法安全地限定审计范围。
+     */
     private Long requireTenantId(CurrentUser currentUser) {
         if (currentUser.getTenantId() == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "tenant context is required");
@@ -90,6 +110,9 @@ public class AuditController {
         return currentUser.getTenantId();
     }
 
+    /**
+     * 提取用于审计的客户端 IP。
+     */
     private String extractClientIp(HttpServletRequest request) {
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank()) {

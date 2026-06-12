@@ -19,13 +19,20 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * 鉴权检查和鉴权模式管理接口。
+ */
 @RestController
 @RequestMapping("/api/authz")
 public class AuthzController {
 
+    /** 修改鉴权模式所需的平台级权限码。 */
     private static final String AUTHZ_MODE_MANAGE_PERMISSION = "authz:mode:manage";
 
+    /** 统一鉴权服务。 */
     private final AuthorizationService authorizationService;
+
+    /** 当前鉴权模式的内存状态服务。 */
     private final AuthzModeService authzModeService;
 
     public AuthzController(AuthorizationService authorizationService, AuthzModeService authzModeService) {
@@ -33,6 +40,9 @@ public class AuthzController {
         this.authzModeService = authzModeService;
     }
 
+    /**
+     * 显式检查当前用户对某租户权限码的访问结果。
+     */
     @GetMapping("/check")
     public ApiResponse<AuthzResult> checkPermission(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -55,11 +65,17 @@ public class AuthzController {
         return ApiResponse.success("Authorization checked", result);
     }
 
+    /**
+     * 查询当前鉴权模式。
+     */
     @GetMapping("/mode")
     public ApiResponse<AuthzModeResponse> getMode() {
         return ApiResponse.success("Authz mode fetched", new AuthzModeResponse(authzModeService.getCurrentModeValue()));
     }
 
+    /**
+     * 修改鉴权模式，仅平台管理员且具备 authz:mode:manage 权限时允许。
+     */
     @PutMapping("/mode")
     public ApiResponse<AuthzModeResponse> updateMode(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -86,6 +102,9 @@ public class AuthzController {
         }
     }
 
+    /**
+     * 提取用于鉴权日志的客户端 IP。
+     */
     private String extractClientIp(HttpServletRequest request) {
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank()) {

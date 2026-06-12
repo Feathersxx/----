@@ -25,19 +25,42 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 应用启动时写入演示用的租户、权限、角色、用户和 Agent 数据。
+ *
+ * <p>所有创建逻辑都采用 get-or-create 方式，重复启动时不会插入重复记录。</p>
+ */
 @Component
 public class DataInitializer implements ApplicationRunner {
 
+    /** 演示数据初始化日志。 */
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
+
+    /** 所有演示用户共享的初始密码，仅用于本地演示环境。 */
     private static final String DEFAULT_PASSWORD = "password123";
 
+    /** 租户数据访问对象。 */
     private final TenantRepository tenantRepository;
+
+    /** 权限数据访问对象。 */
     private final PermissionRepository permissionRepository;
+
+    /** 角色数据访问对象。 */
     private final RoleRepository roleRepository;
+
+    /** 角色和权限关联数据访问对象。 */
     private final RolePermissionRepository rolePermissionRepository;
+
+    /** 用户数据访问对象。 */
     private final UserRepository userRepository;
+
+    /** 用户和角色关联数据访问对象。 */
     private final UserRoleRepository userRoleRepository;
+
+    /** Agent 数据访问对象。 */
     private final AgentRepository agentRepository;
+
+    /** 用于保存演示用户密码哈希的编码器。 */
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(
@@ -63,9 +86,11 @@ public class DataInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        // 初始化两个租户，用于演示租户隔离。
         Tenant tenantA = getOrCreateTenant("tenant-a", "Tenant A");
         Tenant tenantB = getOrCreateTenant("tenant-b", "Tenant B");
 
+        // 权限码是鉴权服务和 API 端点之间的稳定契约。
         Map<String, Permission> permissions = new LinkedHashMap<>();
         permissions.put("agent:invoke", getOrCreatePermission("agent:invoke", "调用 Agent"));
         permissions.put("agent:manage", getOrCreatePermission("agent:manage", "管理 Agent"));
@@ -74,11 +99,13 @@ public class DataInitializer implements ApplicationRunner {
         permissions.put("user:manage", getOrCreatePermission("user:manage", "管理用户"));
         permissions.put("authz:mode:manage", getOrCreatePermission("authz:mode:manage", "切换鉴权模式"));
 
+        // 角色是权限集合的命名容器，本示例中角色本身不绑定租户。
         Role platformAdminRole = getOrCreateRole("platform_admin", "平台管理员");
         Role tenantAdminRole = getOrCreateRole("tenant_admin", "租户管理员");
         Role callerRole = getOrCreateRole("caller_user", "普通 Agent 调用者");
         Role auditorRole = getOrCreateRole("auditor", "审计员");
 
+        // 将权限绑定到角色，形成后续 RBAC 判断的数据基础。
         bindRolePermissions(platformAdminRole, permissions.values().stream().toList());
         bindRolePermissions(tenantAdminRole, List.of(
                 permissions.get("user:manage"),
@@ -89,6 +116,7 @@ public class DataInitializer implements ApplicationRunner {
         bindRolePermissions(callerRole, List.of(permissions.get("agent:invoke")));
         bindRolePermissions(auditorRole, List.of(permissions.get("audit:read")));
 
+        // 演示用户覆盖平台管理员、普通租户用户、租户管理员和审计员等典型身份。
         User admin = getOrCreateUser("admin", "平台管理员", null, true);
         User alice = getOrCreateUser("alice", "Alice", tenantA, false);
         User bob = getOrCreateUser("bob", "Bob", tenantB, false);
@@ -102,12 +130,16 @@ public class DataInitializer implements ApplicationRunner {
         bindUserRole(tenantAAdmin, tenantAdminRole);
         bindUserRole(auditorA, auditorRole);
 
+        // 每个租户各创建一个默认 Agent，便于验证租户隔离和调用鉴权。
         getOrCreateAgent(tenantA, "agent-a", "tenant-a 的默认 Agent");
         getOrCreateAgent(tenantB, "agent-b", "tenant-b 的默认 Agent");
 
         log.info("实验数据初始化完成: tenants/permissions/roles/users/agents 已就绪。");
     }
 
+    /**
+     * 按租户编码查找租户，不存在时创建。
+     */
     private Tenant getOrCreateTenant(String code, String name) {
         return tenantRepository.findByCode(code).orElseGet(() -> {
             Tenant tenant = new Tenant();
@@ -117,6 +149,9 @@ public class DataInitializer implements ApplicationRunner {
         });
     }
 
+    /**
+     * 按权限码查找权限，不存在时创建。
+     */
     private Permission getOrCreatePermission(String code, String description) {
         return permissionRepository.findByCode(code).orElseGet(() -> {
             Permission permission = new Permission();
@@ -126,6 +161,9 @@ public class DataInitializer implements ApplicationRunner {
         });
     }
 
+    /**
+     * 按角色名查找平台级角色，不存在时创建。
+     */
     private Role getOrCreateRole(String name, String description) {
         return roleRepository.findByName(name).orElseGet(() -> {
             Role role = new Role();
@@ -137,6 +175,9 @@ public class DataInitializer implements ApplicationRunner {
         });
     }
 
+    /**
+     * 幂等地绑定角色权限，已有绑定会被跳过。
+     */
     private void bindRolePermissions(Role role, List<Permission> permissions) {
         for (Permission permission : permissions) {
             if (!rolePermissionRepository.existsByRoleAndPermission(role, permission)) {
@@ -148,6 +189,9 @@ public class DataInitializer implements ApplicationRunner {
         }
     }
 
+    /**
+     * 按用户名查找用户，不存在时用默认密码创建。
+     */
     private User getOrCreateUser(String username, String fullName, Tenant tenant, boolean platformAdmin) {
         return userRepository.findByUsername(username).orElseGet(() -> {
             User user = new User();
@@ -161,6 +205,9 @@ public class DataInitializer implements ApplicationRunner {
         });
     }
 
+    /**
+     * 幂等地为用户分配角色。
+     */
     private void bindUserRole(User user, Role role) {
         if (!userRoleRepository.existsByUserAndRole(user, role)) {
             UserRole userRole = new UserRole();
@@ -170,6 +217,9 @@ public class DataInitializer implements ApplicationRunner {
         }
     }
 
+    /**
+     * 按租户编码和 Agent 名称查找 Agent，不存在时创建。
+     */
     private Agent getOrCreateAgent(Tenant tenant, String name, String description) {
         return agentRepository.findByTenant_CodeAndName(tenant.getCode(), name).orElseGet(() -> {
             Agent agent = new Agent();

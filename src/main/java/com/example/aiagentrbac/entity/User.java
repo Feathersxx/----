@@ -11,6 +11,9 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
 
+/**
+ * 系统用户实体。
+ */
 @Entity
 @Table(
         name = "rbac_users",
@@ -20,31 +23,42 @@ import java.time.LocalDateTime;
 )
 public class User extends BaseEntity {
 
+    /** 登录用户名，全局唯一。 */
     @Column(nullable = false, length = 64)
     private String username;
 
+    /** BCrypt 等算法生成的密码哈希。 */
     @Column(nullable = false, length = 255)
     private String passwordHash;
 
+    /** 用户展示名称。 */
     @Column(nullable = false, length = 128)
     private String fullName;
 
+    /** 用户所属租户；平台管理员允许为空。 */
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "tenant_id", nullable = true)
     private Tenant tenant;
 
+    /** 账号是否启用。 */
     @Column(nullable = false)
     private boolean active = true;
 
+    /** 是否拥有平台级管理身份。 */
     @Column(nullable = false)
     private boolean platformAdmin = false;
 
+    /** 创建时间。 */
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /** 最近更新时间。 */
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
+    /**
+     * 首次持久化前自动写入创建和更新时间。
+     */
     @PrePersist
     public void prePersist() {
         LocalDateTime now = LocalDateTime.now();
@@ -52,6 +66,9 @@ public class User extends BaseEntity {
         this.updatedAt = now;
     }
 
+    /**
+     * 更新前刷新更新时间。
+     */
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = LocalDateTime.now();

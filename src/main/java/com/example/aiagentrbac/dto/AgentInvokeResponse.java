@@ -2,13 +2,27 @@ package com.example.aiagentrbac.dto;
 
 import java.time.Instant;
 
+/**
+ * Agent 调用结果响应。
+ */
 public class AgentInvokeResponse {
 
+    /** 被调用 Agent 的业务标识。 */
     private String agentId;
+
+    /** 被调用 Agent 的名称。 */
     private String agentName;
+
+    /** Agent 所属租户 ID。 */
     private Long tenantId;
+
+    /** 发起调用的用户名。 */
     private String invokedBy;
+
+    /** 调用结果消息。 */
     private String message;
+
+    /** 调用响应时间。 */
     private Instant timestamp;
 
     public String getAgentId() {

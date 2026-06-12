@@ -3,17 +3,38 @@ package com.example.aiagentrbac.dto;
 import com.example.aiagentrbac.entity.PolicyConstraint;
 import java.time.LocalDateTime;
 
+/**
+ * 策略约束响应。
+ */
 public class PolicyResponse {
 
+    /** 策略 ID。 */
     private Long id;
+
+    /** 策略所属租户 ID。 */
     private Long tenantId;
+
+    /** 策略作用的权限码。 */
     private String permissionCode;
+
+    /** 策略类型。 */
     private String constraintType;
+
+    /** 标准化后的策略参数 JSON。 */
     private String value;
+
+    /** 策略是否启用。 */
     private boolean enabled;
+
+    /** 创建时间。 */
     private LocalDateTime createdAt;
+
+    /** 最近更新时间。 */
     private LocalDateTime updatedAt;
 
+    /**
+     * 从策略实体转换为响应 DTO。
+     */
     public static PolicyResponse fromEntity(PolicyConstraint policyConstraint) {
         PolicyResponse response = new PolicyResponse();
         response.setId(policyConstraint.getId());

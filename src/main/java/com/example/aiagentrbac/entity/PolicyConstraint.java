@@ -10,32 +10,45 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
+/**
+ * 策略约束实体，用于在 RBAC 之外追加时间窗口、请求频率等动态限制。
+ */
 @Entity
 @Table(name = "policy_constraints")
 public class PolicyConstraint extends BaseEntity {
 
+    /** 策略所属租户。 */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tenant_id", nullable = false)
     private Tenant tenant;
 
+    /** 策略作用的权限码。 */
     @Column(nullable = false, length = 128)
     private String permissionCode;
 
+    /** 策略类型，例如 time_window 或 request_rate。 */
     @Column(nullable = false, length = 64)
     private String constraintType;
 
+    /** 策略参数 JSON 字符串。 */
     @Column(name = "constraint_value", nullable = false, length = 512)
     private String value;
 
+    /** 策略是否启用。 */
     @Column(nullable = false)
     private boolean enabled = true;
 
+    /** 创建时间。 */
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /** 最近更新时间。 */
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
+    /**
+     * 首次持久化前自动写入创建和更新时间。
+     */
     @PrePersist
     public void prePersist() {
         LocalDateTime now = LocalDateTime.now();
@@ -43,6 +56,9 @@ public class PolicyConstraint extends BaseEntity {
         this.updatedAt = now;
     }
 
+    /**
+     * 更新前刷新更新时间。
+     */
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = LocalDateTime.now();

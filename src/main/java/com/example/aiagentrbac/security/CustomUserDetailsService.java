@@ -12,10 +12,16 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Spring Security 用户加载服务。
+ */
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 
+    /** 用户数据访问对象。 */
     private final UserRepository userRepository;
+
+    /** 用户角色关系数据访问对象。 */
     private final UserRoleRepository userRoleRepository;
 
     public CustomUserDetailsService(UserRepository userRepository, UserRoleRepository userRoleRepository) {
@@ -23,6 +29,9 @@ public class CustomUserDetailsService implements UserDetailsService {
         this.userRoleRepository = userRoleRepository;
     }
 
+    /**
+     * 按用户名加载用户、租户和角色，并转换为 UserPrincipal。
+     */
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {

@@ -11,6 +11,9 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
 
+/**
+ * 可被调用的 AI Agent 实体。
+ */
 @Entity
 @Table(
         name = "agents",
@@ -20,25 +23,34 @@ import java.time.LocalDateTime;
 )
 public class Agent extends BaseEntity {
 
+    /** Agent 所属租户。 */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tenant_id", nullable = false)
     private Tenant tenant;
 
+    /** Agent 名称，同一租户内唯一。 */
     @Column(nullable = false, length = 128)
     private String name;
 
+    /** Agent 描述。 */
     @Column(length = 255)
     private String description;
 
+    /** Agent 是否可调用。 */
     @Column(nullable = false)
     private boolean active = true;
 
+    /** 创建时间。 */
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /** 最近更新时间。 */
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
+    /**
+     * 首次持久化前自动写入创建和更新时间。
+     */
     @PrePersist
     public void prePersist() {
         LocalDateTime now = LocalDateTime.now();
@@ -46,6 +58,9 @@ public class Agent extends BaseEntity {
         this.updatedAt = now;
     }
 
+    /**
+     * 更新前刷新更新时间。
+     */
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = LocalDateTime.now();

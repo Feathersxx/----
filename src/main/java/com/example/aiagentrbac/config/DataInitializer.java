@@ -1,3 +1,26 @@
+/**
+ * 文件主要作用：
+ * 应用启动后幂等写入演示数据，包括租户、权限、角色、用户、角色绑定和 Agent。
+ *
+ * 调用流程图：
+ * 1. Spring Boot 启动完成后发现 ApplicationRunner
+ *    ↓
+ * 2. 调用 DataInitializer.run(...)
+ *    ↓
+ * 3. getOrCreateTenant(...) 创建或复用演示租户
+ *    ↓
+ * 4. getOrCreatePermission(...) 创建或复用权限码
+ *    ↓
+ * 5. getOrCreateRole(...) 创建或复用角色
+ *    ↓
+ * 6. bindRolePermissions(...) 建立角色和权限关系
+ *    ↓
+ * 7. getOrCreateUser(...) 创建或复用演示用户
+ *    ↓
+ * 8. bindUserRole(...) 建立用户和角色关系
+ *    ↓
+ * 9. getOrCreateAgent(...) 创建或复用租户默认 Agent
+ */
 package com.example.aiagentrbac.config;
 
 import com.example.aiagentrbac.entity.Agent;

@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 提供用户角色关联查询，支持初始化幂等绑定、登录角色展示和权限判断。
+ *
+ * 调用流程图：
+ * 1. DataInitializer 调用 existsByUserAndRole(...) 判断绑定是否存在
+ *    ↓
+ * 2. 不存在时保存 UserRole
+ *    ↓
+ * 3. 登录时 CustomUserDetailsService 调用 findAllByUserIdWithRole(...)
+ *    ↓
+ * 4. 将角色名写入 UserPrincipal 和 JWT
+ *    ↓
+ * 5. AuthorizationService 再次查询用户角色并汇总权限码
+ *    ↓
+ * 6. 角色集合决定 RBAC 权限判断结果
+ */
 package com.example.aiagentrbac.repository;
 
 import com.example.aiagentrbac.entity.Role;

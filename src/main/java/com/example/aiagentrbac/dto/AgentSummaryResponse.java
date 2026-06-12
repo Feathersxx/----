@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 表示 Agent 列表页的简要响应，只暴露列表展示需要的基础字段。
+ *
+ * 调用流程图：
+ * 1. 前端请求 /api/agents
+ *    ↓
+ * 2. AgentController 调用 AgentService.listVisibleAgents(...)
+ *    ↓
+ * 3. Service 根据平台管理员或租户用户身份查询 Agent
+ *    ↓
+ * 4. 每个 Agent 通过 toSummary(...) 转换为 AgentSummaryResponse
+ *    ↓
+ * 5. Controller 将列表包装为 ApiResponse
+ *    ↓
+ * 6. 前端展示可见 Agent 列表
+ */
 package com.example.aiagentrbac.dto;
 
 /**

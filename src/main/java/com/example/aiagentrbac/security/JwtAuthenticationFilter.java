@@ -1,3 +1,22 @@
+/**
+ * 文件主要作用：
+ * 在每个请求中解析 Authorization Bearer JWT，建立或拒绝 Spring Security 认证上下文。
+ *
+ * 调用流程图：
+ * 1. HTTP 请求进入 Spring Security 过滤器链
+ *    ↓
+ * 2. JwtAuthenticationFilter 读取 Authorization 请求头
+ *    ↓
+ * 3. 没有 Bearer 令牌时继续后续过滤器
+ *    ↓
+ * 4. Bearer 令牌为空时直接返回 401
+ *    ↓
+ * 5. 调用 JwtTokenProvider.getAuthentication(token)
+ *    ↓
+ * 6. 解析成功则写入 SecurityContextHolder
+ *    ↓
+ * 7. 解析失败则清空上下文并返回统一 401 JSON
+ */
 package com.example.aiagentrbac.security;
 
 import com.example.aiagentrbac.dto.ApiResponse;

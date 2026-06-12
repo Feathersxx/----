@@ -1,3 +1,22 @@
+/**
+ * 文件主要作用：
+ * 提供策略约束的查询、创建、启停和删除接口，并统一经过 policy:manage 权限保护。
+ *
+ * 调用流程图：
+ * 1. 前端请求 /api/policies 相关接口
+ *    ↓
+ * 2. Controller 从 UserPrincipal 构造 CurrentUser
+ *    ↓
+ * 3. 根据平台管理员或租户用户身份解析目标租户
+ *    ↓
+ * 4. 调用 AuthorizationService.assertPermission(...) 校验 policy:manage
+ *    ↓
+ * 5. 权限通过后调用 PolicyService 查询、创建、更新或删除策略
+ *    ↓
+ * 6. 将 PolicyConstraint 转成 PolicyResponse
+ *    ↓
+ * 7. 返回统一 ApiResponse
+ */
 package com.example.aiagentrbac.controller;
 
 import com.example.aiagentrbac.dto.ApiResponse;

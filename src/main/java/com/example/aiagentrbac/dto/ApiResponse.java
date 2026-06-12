@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 定义 REST 接口统一响应结构，成功和失败响应都通过它保持固定 JSON 形状。
+ *
+ * 调用流程图：
+ * 1. Controller 或异常处理器准备返回数据
+ *    ↓
+ * 2. 成功场景调用 ApiResponse.success(message, data)
+ *    ↓
+ * 3. 失败场景调用 ApiResponse.fail(message, data)
+ *    ↓
+ * 4. 自动写入 success、message、data、timestamp
+ *    ↓
+ * 5. Jackson 序列化为 JSON
+ *    ↓
+ * 6. 前端按统一结构读取响应
+ */
 package com.example.aiagentrbac.dto;
 
 import java.time.Instant;

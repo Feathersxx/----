@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 定义系统支持的鉴权模式枚举，并提供请求字符串到枚举值的解析能力。
+ *
+ * 调用流程图：
+ * 1. 前端提交或系统读取鉴权模式字符串
+ *    ↓
+ * 2. AuthzModeService 调用 AuthzMode.fromValue(...)
+ *    ↓
+ * 3. 枚举遍历 AUTH_ONLY、RBAC_ONLY、FULL
+ *    ↓
+ * 4. 匹配成功则返回对应模式
+ *    ↓
+ * 5. 匹配失败则抛 IllegalArgumentException
+ *    ↓
+ * 6. AuthorizationService 根据模式选择鉴权分支
+ */
 package com.example.aiagentrbac.service;
 
 import java.util.Arrays;

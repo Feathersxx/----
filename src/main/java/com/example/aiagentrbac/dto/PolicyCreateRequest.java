@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 表示创建策略约束的请求体，承载租户、权限码、策略类型、策略参数和启用状态。
+ *
+ * 调用流程图：
+ * 1. 前端 POST /api/policies
+ *    ↓
+ * 2. Jackson 将 JSON 请求体反序列化为 PolicyCreateRequest
+ *    ↓
+ * 3. PolicyController 根据当前用户解析目标租户
+ *    ↓
+ * 4. AuthorizationService 校验 policy:manage 权限
+ *    ↓
+ * 5. PolicyService.createPolicy(...) 校验并标准化字段
+ *    ↓
+ * 6. 保存 PolicyConstraint 并返回 PolicyResponse
+ */
 package com.example.aiagentrbac.dto;
 
 import com.fasterxml.jackson.databind.JsonNode;

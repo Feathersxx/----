@@ -1,3 +1,18 @@
+/**
+ * 文件主要作用：
+ * 提供 Agent 实体查询能力，支持租户列表、调用时按名称查找和初始化时幂等创建。
+ *
+ * 调用流程图：
+ * 1. DataInitializer 通过 findByTenant_CodeAndName(...) 判断默认 Agent 是否存在
+ *    ↓
+ * 2. AgentService.listVisibleAgents(...) 按用户租户查询 Agent 列表
+ *    ↓
+ * 3. AgentService.invokeAgent(...) 通过 findByName(agentId) 定位目标 Agent
+ *    ↓
+ * 4. 查询不到时 Service 写 deny 审计并返回 404
+ *    ↓
+ * 5. 查询到时继续检查启用状态、权限和策略
+ */
 package com.example.aiagentrbac.repository;
 
 import com.example.aiagentrbac.entity.Agent;

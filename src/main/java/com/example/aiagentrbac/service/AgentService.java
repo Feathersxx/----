@@ -1,3 +1,26 @@
+/**
+ * 文件主要作用：
+ * 负责 Agent 可见列表查询和 Agent 调用流程，包含租户范围、启用状态、权限检查和调用审计。
+ *
+ * 调用流程图：
+ * 1. 前端请求调用某个 Agent
+ *    ↓
+ * 2. Controller 调用 AgentService.invokeAgent(...)
+ *    ↓
+ * 3. AgentService 根据 agentId 查询 Agent
+ *    ↓
+ * 4. 如果 Agent 不存在：写 deny 日志，返回 404
+ *    ↓
+ * 5. 如果 Agent 停用：写 deny 日志，返回 400
+ *    ↓
+ * 6. 如果 Agent 存在且启用：调用 AuthorizationService.checkPermission(...)
+ *    ↓
+ * 7. 如果权限不通过：写 deny 日志，抛 AccessDeniedException
+ *    ↓
+ * 8. 如果权限通过：写 allow 日志
+ *    ↓
+ * 9. 返回 AgentInvokeResponse
+ */
 package com.example.aiagentrbac.service;
 
 import com.example.aiagentrbac.dto.AgentInvokeResponse;

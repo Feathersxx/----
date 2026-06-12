@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 表示策略约束接口的响应数据，把 PolicyConstraint 实体转换为前端可消费字段。
+ *
+ * 调用流程图：
+ * 1. PolicyController 完成策略查询、创建、启停或删除前查询
+ *    ↓
+ * 2. PolicyService 返回 PolicyConstraint
+ *    ↓
+ * 3. Controller 调用 PolicyResponse.fromEntity(...)
+ *    ↓
+ * 4. 复制 id、tenantId、permissionCode、constraintType、value、enabled 和时间字段
+ *    ↓
+ * 5. ApiResponse.success(...) 包装响应
+ *    ↓
+ * 6. 前端展示或刷新策略列表
+ */
 package com.example.aiagentrbac.dto;
 
 import com.example.aiagentrbac.entity.PolicyConstraint;

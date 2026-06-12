@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 定义 RBAC 角色实体，用于把多个权限聚合成可分配给用户的授权集合。
+ *
+ * 调用流程图：
+ * 1. DataInitializer 创建或复用角色
+ *    ↓
+ * 2. RolePermission 把角色和权限绑定
+ *    ↓
+ * 3. UserRole 把用户和角色绑定
+ *    ↓
+ * 4. CustomUserDetailsService 登录时读取用户角色名
+ *    ↓
+ * 5. AuthorizationService 鉴权时根据用户角色查询权限码
+ *    ↓
+ * 6. 角色权限决定 RBAC 判断结果
+ */
 package com.example.aiagentrbac.entity;
 
 import jakarta.persistence.Column;

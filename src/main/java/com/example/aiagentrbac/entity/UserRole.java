@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 定义用户与角色的关联实体，表示某个用户被授予某个 RBAC 角色。
+ *
+ * 调用流程图：
+ * 1. DataInitializer 调用 bindUserRole(...)
+ *    ↓
+ * 2. UserRoleRepository 判断用户角色绑定是否已存在
+ *    ↓
+ * 3. 不存在时创建 UserRole
+ *    ↓
+ * 4. Repository.save(...) 保存用户角色关系
+ *    ↓
+ * 5. CustomUserDetailsService 或 AuthorizationService 查询用户角色
+ *    ↓
+ * 6. 角色集合继续用于 JWT 展示和权限码判断
+ */
 package com.example.aiagentrbac.entity;
 
 import jakarta.persistence.Column;

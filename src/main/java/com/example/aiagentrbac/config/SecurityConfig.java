@@ -1,3 +1,22 @@
+/**
+ * 文件主要作用：
+ * 配置 Spring Security 的无状态 JWT 认证、匿名路径、异常入口和密码编码器。
+ *
+ * 调用流程图：
+ * 1. Spring 容器加载 SecurityConfig
+ *    ↓
+ * 2. 创建 SecurityFilterChain
+ *    ↓
+ * 3. 关闭 CSRF 并设置 STATELESS 会话
+ *    ↓
+ * 4. 配置登录、静态资源、健康检查、H2 控制台可匿名访问
+ *    ↓
+ * 5. 其余请求要求认证
+ *    ↓
+ * 6. 将 JwtAuthenticationFilter 放到用户名密码过滤器之前
+ *    ↓
+ * 7. 暴露 PasswordEncoder 和 AuthenticationManager 供登录流程使用
+ */
 package com.example.aiagentrbac.config;
 
 import com.example.aiagentrbac.security.JwtAuthenticationFilter;

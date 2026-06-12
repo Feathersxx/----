@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 表示登录成功后的响应数据，返回 JWT、用户身份、租户和角色信息。
+ *
+ * 调用流程图：
+ * 1. AuthService.login(...) 认证用户名密码成功
+ *    ↓
+ * 2. 从 UserPrincipal 读取 userId、username、tenant、platformAdmin、roles
+ *    ↓
+ * 3. 调用 JwtTokenProvider.generateToken(...) 生成 accessToken
+ *    ↓
+ * 4. 组装 AuthLoginResponse
+ *    ↓
+ * 5. AuthController 使用 ApiResponse.success(...) 包装
+ *    ↓
+ * 6. 前端保存 JWT 并展示当前身份信息
+ */
 package com.example.aiagentrbac.dto;
 
 import java.util.List;

@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 表示一次鉴权检查的结果，包含是否允许、原因码、权限码、租户和附加详情。
+ *
+ * 调用流程图：
+ * 1. Controller 或 Service 调用 AuthorizationService.checkPermission(...)
+ *    ↓
+ * 2. AuthorizationService 根据鉴权模式执行认证、RBAC 和策略判断
+ *    ↓
+ * 3. 允许时调用 AuthzResult.allow(...)
+ *    ↓
+ * 4. 拒绝时调用 AuthzResult.deny(...)
+ *    ↓
+ * 5. AuthorizationService 写入审计日志
+ *    ↓
+ * 6. Controller 返回结果或 assert 方法据此抛出 AccessDeniedException
+ */
 package com.example.aiagentrbac.dto;
 
 /**

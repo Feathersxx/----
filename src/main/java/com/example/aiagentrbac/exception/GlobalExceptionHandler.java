@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 统一把 Controller 或 Service 抛出的异常转换为固定格式的 REST JSON 响应。
+ *
+ * 调用流程图：
+ * 1. Controller 或 Service 抛出异常
+ *    ↓
+ * 2. Spring MVC 进入 GlobalExceptionHandler
+ *    ↓
+ * 3. AccessDeniedException 转换为 403
+ *    ↓
+ * 4. ResponseStatusException 转换为异常中携带的 HTTP 状态
+ *    ↓
+ * 5. 其他未预期异常转换为 500
+ *    ↓
+ * 6. 使用 ApiResponse.fail(...) 返回统一错误体
+ */
 package com.example.aiagentrbac.exception;
 
 import com.example.aiagentrbac.dto.ApiResponse;

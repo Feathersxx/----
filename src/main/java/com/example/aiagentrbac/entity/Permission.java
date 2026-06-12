@@ -1,3 +1,18 @@
+/**
+ * 文件主要作用：
+ * 定义 RBAC 权限码实体，是角色授权、接口鉴权和策略约束共同使用的权限基础数据。
+ *
+ * 调用流程图：
+ * 1. DataInitializer 创建或复用权限码
+ *    ↓
+ * 2. RolePermission 将 Permission 绑定到 Role
+ *    ↓
+ * 3. AuthorizationService 通过角色权限关系查询权限码
+ *    ↓
+ * 4. PolicyService 创建策略时校验 permissionCode 是否存在
+ *    ↓
+ * 5. 权限码参与 RBAC 判断和 FULL 模式策略执行
+ */
 package com.example.aiagentrbac.entity;
 
 import jakarta.persistence.Column;

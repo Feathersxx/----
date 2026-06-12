@@ -1,3 +1,24 @@
+/**
+ * 文件主要作用：
+ * 统一执行认证状态、租户边界、RBAC 权限和策略约束判断，并写入权限检查审计日志。
+ *
+ * 调用流程图：
+ * 1. Controller 或业务 Service 调用 checkPermission/assertPermission
+ *    ↓
+ * 2. 读取 AuthzModeService 当前鉴权模式
+ *    ↓
+ * 3. AUTH_ONLY 只校验是否已认证
+ *    ↓
+ * 4. RBAC_ONLY 校验租户边界和角色权限
+ *    ↓
+ * 5. FULL 在 RBAC 通过后调用 PolicyService.evaluatePolicies(...)
+ *    ↓
+ * 6. 生成 AuthzResult
+ *    ↓
+ * 7. 写入 AccessLog 权限检查日志
+ *    ↓
+ * 8. assert 方法在拒绝时抛 AccessDeniedException
+ */
 package com.example.aiagentrbac.service;
 
 import com.example.aiagentrbac.dto.AuthzResult;

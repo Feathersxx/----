@@ -1,3 +1,22 @@
+/**
+ * 文件主要作用：
+ * 负责 JWT 的签发、签名校验、声明解析，并把令牌转换为 Spring Security Authentication。
+ *
+ * 调用流程图：
+ * 1. 登录成功后 AuthService 调用 generateToken(UserPrincipal)
+ *    ↓
+ * 2. 将 userId、tenantId、tenantCode、platformAdmin、roles 写入 JWT
+ *    ↓
+ * 3. 使用 HS256 密钥签名并返回 accessToken
+ *    ↓
+ * 4. 后续请求由 JwtAuthenticationFilter 传入 token
+ *    ↓
+ * 5. getAuthentication(...) 校验签名和过期时间
+ *    ↓
+ * 6. 从 claims 重建 UserPrincipal
+ *    ↓
+ * 7. 返回 UsernamePasswordAuthenticationToken 给安全上下文
+ */
 package com.example.aiagentrbac.security;
 
 import io.jsonwebtoken.Claims;

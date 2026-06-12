@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 定义可调用 AI Agent 的数据模型，绑定所属租户、名称、描述和启用状态。
+ *
+ * 调用流程图：
+ * 1. DataInitializer 启动时创建默认 Agent
+ *    ↓
+ * 2. AgentRepository 按租户或名称查询 Agent
+ *    ↓
+ * 3. AgentService.listVisibleAgents(...) 根据租户范围生成列表
+ *    ↓
+ * 4. AgentService.invokeAgent(...) 根据名称定位目标 Agent
+ *    ↓
+ * 5. 检查 active 状态和调用权限
+ *    ↓
+ * 6. 通过后返回 AgentInvokeResponse
+ */
 package com.example.aiagentrbac.entity;
 
 import jakarta.persistence.Column;

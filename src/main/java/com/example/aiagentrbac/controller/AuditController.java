@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 提供审计日志查询和清空接口，并在进入审计服务前执行读取权限校验。
+ *
+ * 调用流程图：
+ * 1. 前端请求 /api/audit/logs
+ *    ↓
+ * 2. Controller 根据 UserPrincipal 构造 CurrentUser
+ *    ↓
+ * 3. 平台管理员使用平台级租户，普通用户要求自身租户上下文
+ *    ↓
+ * 4. 调用 AuthorizationService.assertPermission(...) 或 assertPlatformPermission(...)
+ *    ↓
+ * 5. 权限通过后调用 AuditLogService.queryLogs(...) 或 clearAllLogs(...)
+ *    ↓
+ * 6. 将日志列表或清空数量包装为 ApiResponse
+ */
 package com.example.aiagentrbac.controller;
 
 import com.example.aiagentrbac.dto.ApiResponse;

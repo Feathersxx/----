@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 提供登录和当前用户信息接口，连接前端认证请求与 AuthService。
+ *
+ * 调用流程图：
+ * 1. 前端提交 /api/auth/login 或请求 /api/auth/me
+ *    ↓
+ * 2. 登录时读取 AuthLoginRequest 中的 username/password
+ *    ↓
+ * 3. 调用 AuthService.login(...) 校验账号并生成 JWT
+ *    ↓
+ * 4. 查询当前用户时读取 Spring Security 注入的 UserPrincipal
+ *    ↓
+ * 5. 调用 AuthService.me(...) 转换用户资料
+ *    ↓
+ * 6. 返回统一 ApiResponse
+ */
 package com.example.aiagentrbac.controller;
 
 import com.example.aiagentrbac.dto.ApiResponse;

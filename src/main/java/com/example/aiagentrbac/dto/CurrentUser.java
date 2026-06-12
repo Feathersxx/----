@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 表示服务层使用的当前用户简化上下文，避免业务服务直接依赖完整 UserPrincipal。
+ *
+ * 调用流程图：
+ * 1. 请求通过 JWT 认证后得到 UserPrincipal
+ *    ↓
+ * 2. Controller 调用 CurrentUser.fromPrincipal(principal)
+ *    ↓
+ * 3. 提取 userId、username、tenantId、platformAdmin
+ *    ↓
+ * 4. 将 CurrentUser 传入 Service
+ *    ↓
+ * 5. Service 用它执行租户边界、平台管理员和审计字段判断
+ *    ↓
+ * 6. 返回业务 DTO 或抛出异常
+ */
 package com.example.aiagentrbac.dto;
 
 import com.example.aiagentrbac.security.UserPrincipal;

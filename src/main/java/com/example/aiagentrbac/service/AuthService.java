@@ -1,3 +1,24 @@
+/**
+ * 文件主要作用：
+ * 处理用户名密码登录和当前用户资料转换，负责生成 JWT 登录响应。
+ *
+ * 调用流程图：
+ * 1. AuthController 接收登录请求
+ *    ↓
+ * 2. 调用 AuthService.login(username, password)
+ *    ↓
+ * 3. 校验用户名和密码是否为空
+ *    ↓
+ * 4. 交给 AuthenticationManager 执行 Spring Security 认证
+ *    ↓
+ * 5. 认证失败时转换为 401 ResponseStatusException
+ *    ↓
+ * 6. 认证成功后取得 UserPrincipal
+ *    ↓
+ * 7. JwtTokenProvider.generateToken(...) 生成 JWT
+ *    ↓
+ * 8. 返回 AuthLoginResponse
+ */
 package com.example.aiagentrbac.service;
 
 import com.example.aiagentrbac.dto.AuthLoginResponse;

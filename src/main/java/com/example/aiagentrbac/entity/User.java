@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 定义系统用户实体，保存登录名、密码哈希、租户归属、启用状态和平台管理员标记。
+ *
+ * 调用流程图：
+ * 1. DataInitializer 创建或复用演示用户
+ *    ↓
+ * 2. 用户登录时 CustomUserDetailsService 按 username 查询 User
+ *    ↓
+ * 3. Spring Security 使用 passwordHash 校验密码
+ *    ↓
+ * 4. UserPrincipal.fromUser(...) 提取用户、租户和平台管理员信息
+ *    ↓
+ * 5. JWT 和 CurrentUser 继续携带这些身份字段
+ *    ↓
+ * 6. AuthorizationService 根据用户身份做租户和权限判断
+ */
 package com.example.aiagentrbac.entity;
 
 import jakarta.persistence.Column;

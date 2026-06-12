@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 提供审计日志的基础 CRUD、动态条件查询和请求频率统计查询。
+ *
+ * 调用流程图：
+ * 1. AuthorizationService 或 AgentService 创建 AccessLog
+ *    ↓
+ * 2. 调用 AccessLogRepository.save(...) 写入审计日志
+ *    ↓
+ * 3. AuditLogService 调用 JpaSpecificationExecutor 条件查询日志
+ *    ↓
+ * 4. PolicyService 执行 request_rate 策略时统计近期日志次数
+ *    ↓
+ * 5. 统计结果决定请求频率策略是否放行
+ *    ↓
+ * 6. 查询结果转换为 AuditLogResponse 返回前端
+ */
 package com.example.aiagentrbac.repository;
 
 import com.example.aiagentrbac.entity.AccessLog;

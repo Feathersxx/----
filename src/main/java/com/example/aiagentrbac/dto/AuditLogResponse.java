@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 表示审计日志查询接口的响应数据，将 AccessLog 实体转换为前端可展示字段。
+ *
+ * 调用流程图：
+ * 1. 前端请求 /api/audit/logs
+ *    ↓
+ * 2. AuditController 完成 audit:read 权限校验
+ *    ↓
+ * 3. AuditLogService 查询 AccessLog 列表
+ *    ↓
+ * 4. 对每条日志调用 AuditLogResponse.fromEntity(...)
+ *    ↓
+ * 5. 复制时间、用户、租户、动作、结果、原因、IP 和详情字段
+ *    ↓
+ * 6. 返回给前端展示审计记录
+ */
 package com.example.aiagentrbac.dto;
 
 import com.example.aiagentrbac.entity.AccessLog;

@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 定义租户实体，用于隔离用户、Agent、策略和审计日志的业务范围。
+ *
+ * 调用流程图：
+ * 1. DataInitializer 创建或复用 Tenant
+ *    ↓
+ * 2. User、Agent、PolicyConstraint 关联 Tenant
+ *    ↓
+ * 3. 登录时 UserPrincipal 携带 tenantId/tenantCode
+ *    ↓
+ * 4. Controller 或 Service 解析目标租户
+ *    ↓
+ * 5. AuthorizationService 校验用户是否可访问目标租户
+ *    ↓
+ * 6. Repository 按租户范围查询业务数据
+ */
 package com.example.aiagentrbac.entity;
 
 import jakarta.persistence.Column;

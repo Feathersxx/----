@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 处理未认证用户访问受保护接口时的入口响应，输出统一 401 JSON。
+ *
+ * 调用流程图：
+ * 1. 请求访问需要认证的接口
+ *    ↓
+ * 2. SecurityFilterChain 未获得有效 Authentication
+ *    ↓
+ * 3. Spring Security 调用 RestAuthenticationEntryPoint.commence(...)
+ *    ↓
+ * 4. 设置 HTTP 状态为 401
+ *    ↓
+ * 5. 使用 ApiResponse.fail(...) 构造错误体
+ *    ↓
+ * 6. ObjectMapper 写出 JSON 响应
+ */
 package com.example.aiagentrbac.security;
 
 import com.example.aiagentrbac.dto.ApiResponse;

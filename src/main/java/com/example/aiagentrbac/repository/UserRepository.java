@@ -1,3 +1,18 @@
+/**
+ * 文件主要作用：
+ * 提供用户实体查询能力，支持初始化、用户名密码登录和按 ID 预加载租户。
+ *
+ * 调用流程图：
+ * 1. DataInitializer 调用 findByUsername(...) 查找或创建演示用户
+ *    ↓
+ * 2. 登录认证时 CustomUserDetailsService 调用 findByUsernameWithTenant(...)
+ *    ↓
+ * 3. 查询结果转换为 UserPrincipal 并参与密码校验
+ *    ↓
+ * 4. 需要按用户 ID 加载上下文时调用 findByIdWithTenant(...)
+ *    ↓
+ * 5. 用户租户和平台管理员标记进入 JWT 与鉴权流程
+ */
 package com.example.aiagentrbac.repository;
 
 import com.example.aiagentrbac.entity.User;

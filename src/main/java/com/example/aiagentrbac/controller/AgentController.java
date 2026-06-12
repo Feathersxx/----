@@ -1,3 +1,22 @@
+/**
+ * 文件主要作用：
+ * 提供 Agent 列表查询和 Agent 调用 REST 接口，负责把登录用户与请求上下文传给业务层。
+ *
+ * 调用流程图：
+ * 1. 前端请求 /api/agents 或 /api/agents/{agentId}/invoke
+ *    ↓
+ * 2. Spring Security 注入 UserPrincipal
+ *    ↓
+ * 3. Controller 转换 CurrentUser
+ *    ↓
+ * 4. 查询列表时调用 AgentService.listVisibleAgents(...)
+ *    ↓
+ * 5. 调用 Agent 时解析 resource 和 clientIp
+ *    ↓
+ * 6. 调用 AgentService.invokeAgent(...)
+ *    ↓
+ * 7. 将 Service 返回结果包装为 ApiResponse
+ */
 package com.example.aiagentrbac.controller;
 
 import com.example.aiagentrbac.dto.AgentInvokeResponse;

@@ -1,3 +1,22 @@
+/**
+ * 文件主要作用：
+ * 提供显式权限检查和鉴权模式查询、切换接口。
+ *
+ * 调用流程图：
+ * 1. 前端请求 /api/authz/check 或 /api/authz/mode
+ *    ↓
+ * 2. check 接口转换 CurrentUser 并提取 clientIp/resource
+ *    ↓
+ * 3. 调用 AuthorizationService.checkPermission(...) 得到 AuthzResult
+ *    ↓
+ * 4. get mode 接口读取 AuthzModeService.getCurrentModeValue()
+ *    ↓
+ * 5. update mode 接口先调用 assertPlatformPermission(...) 校验平台权限
+ *    ↓
+ * 6. 权限通过后调用 AuthzModeService.setMode(...)
+ *    ↓
+ * 7. 返回当前鉴权模式或权限检查结果
+ */
 package com.example.aiagentrbac.controller;
 
 import com.example.aiagentrbac.dto.ApiResponse;

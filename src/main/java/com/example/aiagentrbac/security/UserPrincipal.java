@@ -1,3 +1,22 @@
+/**
+ * 文件主要作用：
+ * 封装当前登录用户在 Spring Security 中使用的身份、租户、平台管理员标记和角色信息。
+ *
+ * 调用流程图：
+ * 1. 登录认证时 CustomUserDetailsService 查询 User 和角色
+ *    ↓
+ * 2. 调用 UserPrincipal.fromUser(...) 创建带密码哈希的 Principal
+ *    ↓
+ * 3. JWT 请求认证时 JwtTokenProvider 解析 claims
+ *    ↓
+ * 4. 调用 UserPrincipal.fromTokenClaims(...) 创建无密码 Principal
+ *    ↓
+ * 5. getAuthorities() 将角色名转换成 ROLE_ 权限
+ *    ↓
+ * 6. Controller 通过 @AuthenticationPrincipal 获取该 Principal
+ *    ↓
+ * 7. DTO 或 Service 提取用户上下文继续业务处理
+ */
 package com.example.aiagentrbac.security;
 
 import com.example.aiagentrbac.entity.Tenant;

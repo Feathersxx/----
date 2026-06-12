@@ -1,3 +1,24 @@
+/**
+ * 文件主要作用：
+ * 管理策略约束的 CRUD，并在 FULL 鉴权模式下执行时间窗口和请求频率策略。
+ *
+ * 调用流程图：
+ * 1. PolicyController 调用策略 CRUD 方法，或 AuthorizationService 调用 evaluatePolicies(...)
+ *    ↓
+ * 2. 创建策略时校验 tenantId、permissionCode、constraintType 和 value
+ *    ↓
+ * 3. 标准化策略类型和值后保存 PolicyConstraint
+ *    ↓
+ * 4. 执行策略时按租户和权限码查询已启用策略
+ *    ↓
+ * 5. time_window 策略比较当前时间是否在允许窗口内
+ *    ↓
+ * 6. request_rate 策略统计审计日志中的近期请求次数
+ *    ↓
+ * 7. 任一策略拒绝则返回 deny AuthzResult
+ *    ↓
+ * 8. 全部通过则返回 allow AuthzResult
+ */
 package com.example.aiagentrbac.service;
 
 import com.example.aiagentrbac.dto.AuthzResult;

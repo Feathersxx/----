@@ -1,3 +1,22 @@
+/**
+ * 文件主要作用：
+ * 负责审计日志的条件查询、租户范围限定和全量清空操作。
+ *
+ * 调用流程图：
+ * 1. AuditController 完成 audit:read 权限校验
+ *    ↓
+ * 2. 调用 AuditLogService.queryLogs(...)
+ *    ↓
+ * 3. 根据 CurrentUser 判断平台管理员或租户用户范围
+ *    ↓
+ * 4. 组合 decision/action/reason/authzMode 等过滤条件
+ *    ↓
+ * 5. 使用 AccessLogRepository 分页倒序查询
+ *    ↓
+ * 6. 将 AccessLog 转换为 AuditLogResponse
+ *    ↓
+ * 7. 返回日志列表；清空时统计数量后批量删除日志
+ */
 package com.example.aiagentrbac.service;
 
 import com.example.aiagentrbac.dto.AuditLogResponse;

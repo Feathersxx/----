@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 定义访问审计日志实体，记录权限检查、Agent 调用等行为的用户、租户、结果和原因。
+ *
+ * 调用流程图：
+ * 1. AuthorizationService 或 AgentService 产生一次访问判定
+ *    ↓
+ * 2. 创建 AccessLog 并填入 userId、tenantId、action、resource、decision 等字段
+ *    ↓
+ * 3. AccessLogRepository.save(...) 持久化日志
+ *    ↓
+ * 4. @PrePersist 自动写入 createdAt
+ *    ↓
+ * 5. AuditLogService 查询日志并转换为 AuditLogResponse
+ *    ↓
+ * 6. 前端通过审计接口查看访问记录
+ */
 package com.example.aiagentrbac.entity;
 
 import jakarta.persistence.Column;

@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 定义角色与权限的关联实体，表示某个角色拥有某个权限码。
+ *
+ * 调用流程图：
+ * 1. DataInitializer 调用 bindRolePermissions(...)
+ *    ↓
+ * 2. RolePermissionRepository 判断绑定是否已存在
+ *    ↓
+ * 3. 不存在时创建 RolePermission
+ *    ↓
+ * 4. Repository.save(...) 保存角色权限关系
+ *    ↓
+ * 5. AuthorizationService.hasPermission(...) 查询角色拥有的权限码
+ *    ↓
+ * 6. 权限码集合用于判断请求是否允许
+ */
 package com.example.aiagentrbac.entity;
 
 import jakarta.persistence.Column;

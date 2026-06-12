@@ -1,3 +1,20 @@
+/**
+ * 文件主要作用：
+ * 表示当前鉴权模式的响应数据，向前端暴露 auth_only、rbac_only 或 full。
+ *
+ * 调用流程图：
+ * 1. 前端请求 GET 或 PUT /api/authz/mode
+ *    ↓
+ * 2. AuthzController 读取或更新 AuthzModeService
+ *    ↓
+ * 3. 调用 getCurrentModeValue() 获取模式字符串
+ *    ↓
+ * 4. 创建 AuthzModeResponse
+ *    ↓
+ * 5. ApiResponse.success(...) 包装返回
+ *    ↓
+ * 6. 前端据此展示当前鉴权模式
+ */
 package com.example.aiagentrbac.dto;
 
 /**

@@ -1,3 +1,22 @@
+/**
+ * 文件主要作用：
+ * 定义策略约束实体，用于在 RBAC 权限通过后追加时间窗口、请求频率等动态限制。
+ *
+ * 调用流程图：
+ * 1. PolicyController 接收策略创建或更新请求
+ *    ↓
+ * 2. PolicyService 校验租户、权限码、策略类型和值
+ *    ↓
+ * 3. PolicyConstraintRepository 保存 PolicyConstraint
+ *    ↓
+ * 4. FULL 模式下 AuthorizationService 调用 PolicyService.evaluatePolicies(...)
+ *    ↓
+ * 5. PolicyService 查询启用的 PolicyConstraint
+ *    ↓
+ * 6. 按 constraintType 执行时间窗口或请求频率判断
+ *    ↓
+ * 7. 结果影响最终 AuthzResult
+ */
 package com.example.aiagentrbac.entity;
 
 import jakarta.persistence.Column;
